@@ -2,9 +2,9 @@
 
 `system-runtime` is a command-line tool for the
 [System Runtime Specification](https://github.com/rugix/system-runtime-spec). It reads the
-records of a Linux system, checks whether its components are compatible, and evaluates its
-health. Scripts, such as update hooks, can use its exit codes to decide whether an update
-can be installed or committed.
+records of a Linux system, checks whether its components are compatible, evaluates its
+health, and lets services publish the results of their checks. Scripts, such as update hooks,
+can use its exit codes to decide whether an update can be installed or committed.
 
 ## Installation
 
@@ -87,12 +87,54 @@ JSON. The answer remains unknown.
 For example, `system-runtime health --default-boot-grace-ms 30000 show` gives those nodes 30
 seconds from boot to report.
 
+## Publish Health Evidence
+
+An observed health node takes its answers from a service's status record. If the telemetry
+service declares an observed node `app.telemetry`, it can run `status publish` immediately
+after a check to report that it is still usable while its queue is backed up.
+
+```sh
+system-runtime status publish app.telemetry \
+  --usable yes --healthy no --max-age 60s --message "queue backlog"
+```
+
+Each answer can be `yes`, `no`, or `unknown`. A healthy node must be usable, and an unusable
+node must report `--healthy no`. Run `system-runtime health show app.telemetry` to see
+the evaluated answers.
+
+A metric definition names a measurement and specifies its unit. If the telemetry service
+defines `app.telemetry.queue.depth` as a count of queued items, it can use `metric publish`
+to provide the current count for threshold nodes that check queue depth.
+
+```sh
+system-runtime metric publish app.telemetry.queue.depth --value 120 --max-age 60s
+```
+
+Both commands record the current Linux boot ID and boot-time clock. Set `--max-age` to a
+positive integer followed by `ms`, `s`, `m`, `h`, or `d`. To keep evidence fresh, repeat
+the check or measurement and publish it before the previous record expires. A node or metric
+definition can set a shorter limit. Use `--owner` when the node or metric definition declares an owner and
+`--tag` when it requires a particular tag. Use `--message` to explain the observation to
+an operator.
+
+By default, the commands write to `/run/system-runtime/health/status` and
+`/run/system-runtime/metrics/samples`, respectively. A service with its own writable directory
+can use `--directory <dir>` with an absolute path within `--root`. For example,
+`--root /mnt/device --directory /run/telemetry/status` writes to
+`/mnt/device/run/telemetry/status`. Register the directory under `healthStatuses` or
+`metricSamples` in a [directory configuration](../../../SPEC.md#104-directory-configurations)
+so readers can find the records.
+
+Both commands succeed silently. Repeating a command for the same ID in the same directory
+atomically replaces its record. If you migrate from another publisher that used a different
+file, remove the old file so readers find a single record for the ID.
+
 ## Common Options
 
 | Option | Description |
 | --- | --- |
-| `--root <dir>` | Read the records below another root directory, such as a mounted image, instead of `/`. |
-| `--json` | Print the report that the specification's schemas define, such as `CompatibilityReport` or `HealthReport`, as JSON. |
+| `--root <dir>` | Read or publish records under this directory. Defaults to `/`. |
+| `--json` | For read commands, print the report that the specification's schemas define, such as `CompatibilityReport` or `HealthReport`, as JSON. |
 
 Problems with records, such as invalid files, are printed to standard error, unless `--json`
 prints a report that includes them.
@@ -110,6 +152,6 @@ such as `debug` for log messages on standard error.
 | 3 | Failure | Failure | Failure |
 
 A failure is an invalid argument, a missing root directory, an unknown node, or a system state
-that cannot be read.
+that cannot be read or written.
 `health check` reports _unknown_ when the evidence does not determine the answer, for
 example, because a service has not yet reported its status after boot.

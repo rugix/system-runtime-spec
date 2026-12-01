@@ -13,6 +13,7 @@ use tracing_subscriber::filter::LevelFilter;
 mod components;
 mod health;
 mod output;
+mod publish;
 
 reportify::new_whatever_type! {
     /// Failure of a command.
@@ -39,8 +40,8 @@ pub enum Outcome {
     Unknown = 2,
 }
 
-/// Check the components and health of a system according to the System Runtime
-/// Specification.
+/// Check components, evaluate health, and publish evidence according to the
+/// System Runtime Specification.
 #[derive(Parser)]
 #[command(name = "system-runtime", version = VERSION)]
 struct Cli {
@@ -53,10 +54,10 @@ struct Cli {
 /// Options of all commands.
 #[derive(Args)]
 pub struct Options {
-    /// Root directory of the system whose records to read.
+    /// Root directory of the system whose records to read or publish.
     #[arg(long, global = true, value_name = "DIR", default_value = "/")]
     pub root: PathBuf,
-    /// Print the report that the specification's schemas define, as JSON.
+    /// Print the report as JSON for commands that read records.
     #[arg(long, global = true)]
     pub json: bool,
 }
@@ -68,6 +69,12 @@ enum Command {
     Components(components::Command),
     /// Show the health of the system and check whether a node is healthy.
     Health(health::HealthArgs),
+    /// Publish the answers of an observed node.
+    #[command(subcommand)]
+    Status(publish::StatusCommand),
+    /// Publish the current sample of a metric.
+    #[command(subcommand)]
+    Metric(publish::MetricCommand),
 }
 
 /// Run the command of the arguments and return its exit code.
@@ -95,6 +102,8 @@ pub fn main() -> ExitCode {
     let result = match cli.command {
         Command::Components(command) => components::run(command, &cli.options),
         Command::Health(command) => health::run(command, &cli.options),
+        Command::Status(command) => publish::status(command, &cli.options.root),
+        Command::Metric(command) => publish::metric(command, &cli.options.root),
     };
     match result {
         Ok(outcome) => ExitCode::from(outcome as u8),

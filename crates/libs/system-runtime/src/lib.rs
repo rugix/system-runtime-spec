@@ -1,4 +1,4 @@
-//! Compatibility checking, health evaluation, and discovery for the
+//! Compatibility checking, health evaluation, discovery, and evidence publishing for the
 //! [System Runtime Specification](https://github.com/rugix/system-runtime-spec/blob/main/SPEC.md).
 //!
 //! [`Records`] holds the records of a system: component declarations, health nodes, status
@@ -10,6 +10,7 @@
 //!   builds the composition after an update.
 //! - [`Records::evaluate_health`] evaluates health in a
 //!   [`HealthContext`](types::health::HealthContext).
+//! - The `publish` module writes status records and metric samples on Linux.
 //! - [`Snapshot`] sends records to another system.
 //!
 //! ```no_run
@@ -31,6 +32,8 @@ mod compatibility;
 #[cfg(target_os = "linux")]
 mod discovery;
 mod evaluation;
+#[cfg(target_os = "linux")]
+pub mod publish;
 mod records;
 mod snapshot;
 /// Models generated from the specification's schemas.

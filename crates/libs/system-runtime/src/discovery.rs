@@ -24,6 +24,9 @@ const PREFIXES: [(&str, u8); 3] = [
     ("/run/system-runtime", RUN),
 ];
 
+pub(crate) const STATUS_DIRECTORY: &str = "/run/system-runtime/health/status";
+pub(crate) const SAMPLE_DIRECTORY: &str = "/run/system-runtime/metrics/samples";
+
 fn standard(kind: DiagnosticKind) -> Vec<(String, u8)> {
     let below = |suffix: &str| {
         PREFIXES
@@ -34,9 +37,9 @@ fn standard(kind: DiagnosticKind) -> Vec<(String, u8)> {
     match kind {
         DiagnosticKind::ComponentDeclaration => below("components"),
         DiagnosticKind::HealthNode => below("health/nodes"),
-        DiagnosticKind::HealthStatus => vec![("/run/system-runtime/health/status".into(), RUN)],
+        DiagnosticKind::HealthStatus => vec![(STATUS_DIRECTORY.into(), RUN)],
         DiagnosticKind::MetricDefinition => below("metrics/definitions"),
-        DiagnosticKind::MetricSample => vec![("/run/system-runtime/metrics/samples".into(), RUN)],
+        DiagnosticKind::MetricSample => vec![(SAMPLE_DIRECTORY.into(), RUN)],
         DiagnosticKind::DirectoryConfig => below("directories"),
     }
 }

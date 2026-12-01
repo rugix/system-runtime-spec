@@ -562,7 +562,7 @@ fn inclusive(bound: &JsonValue) -> bool {
     get(bound, "inclusive").and_then(JsonValue::as_bool) == Some(true)
 }
 
-fn check_directory_path(path: &str) -> Result<(), String> {
+pub(crate) fn check_directory_path(path: &str) -> Result<(), String> {
     if !path.starts_with('/') {
         return Err(format!("path is not absolute: {path:?}"));
     }

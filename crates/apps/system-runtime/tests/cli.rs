@@ -1,8 +1,9 @@
 use std::process::Output;
 
+use system_runtime_spec::Records;
 use system_runtime_spec::types::component::{CompatibilityReport, ComponentDeclaration};
 use system_runtime_spec::types::health::{
-    HealthContext, HealthNodeResult, HealthProblem, HealthReport,
+    Answer, HealthContext, HealthNodeResult, HealthProblem, HealthReport,
 };
 
 /// A system root below a temporary directory.
@@ -191,4 +192,127 @@ fn run(args: &[&str]) -> Output {
 
 fn decode<T: sidex::Decode>(output: &Output) -> T {
     sidex::formats::json::from_slice(&output.stdout).unwrap()
+}
+
+/// A fresh report replaces the previous status and changes the answer of the health check.
+#[test]
+fn status_publish() {
+    let system = System::new();
+    let before = HealthContext::current().unwrap();
+    let output = system.run(&[
+        "status",
+        "publish",
+        "app",
+        "--usable",
+        "yes",
+        "--healthy",
+        "yes",
+        "--max-age",
+        "60s",
+        "--message",
+        "queue drained\nupload complete",
+    ]);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert!(output.stdout.is_empty());
+    let after = HealthContext::current().unwrap();
+    let records = Records::discover(system.root.path());
+    let status = records.health_statuses().next().unwrap();
+    assert_eq!(records.health_statuses().len(), 1);
+    assert_eq!(status.boot_id, before.boot_id);
+    assert!((before.now_ms..=after.now_ms).contains(&status.observed_at_ms));
+    assert_eq!(status.max_age_ms, 60_000);
+    assert_eq!(
+        status.message.as_deref(),
+        Some("queue drained\nupload complete")
+    );
+    assert_eq!(
+        system.run(&["health", "check", "app"]).status.code(),
+        Some(0)
+    );
+}
+
+/// A metric sample in a configured service directory is discovered below the selected root.
+#[test]
+fn metric_publish() {
+    let system = System::new();
+    system.write(
+        "etc/system-runtime/directories/sensor.json",
+        r#"{"metricSamples":["/run/sensor/samples"]}"#,
+    );
+    let args = [
+        "metric",
+        "publish",
+        "sensor.temperature",
+        "--value",
+        "-5.25",
+        "--max-age",
+        "2m",
+        "--owner",
+        "sensor",
+        "--tag",
+        "v2",
+        "--message",
+        "outside",
+    ];
+    let output = system.run(&args);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let directory = "run/system-runtime/metrics/samples";
+    let standard = system
+        .root
+        .path()
+        .join(directory)
+        .join("sensor.temperature.json");
+    assert!(standard.is_file());
+    std::fs::remove_file(standard).unwrap();
+
+    let output = system.run(&[&args[..], &["--directory", "/run/sensor/samples"]].concat());
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert!(output.stdout.is_empty());
+    let records = Records::discover(system.root.path());
+    assert!(records.diagnostics().is_empty());
+    let sample = records.metric_samples().next().unwrap();
+    assert_eq!(records.metric_samples().len(), 1);
+    assert_eq!(sample.id.as_str(), "sensor.temperature");
+    assert_eq!(sample.value, -5.25);
+    assert_eq!(sample.max_age_ms, 120_000);
+    assert_eq!(sample.owner.as_deref(), Some("sensor"));
+    assert_eq!(sample.tag.as_deref(), Some("v2"));
+    assert_eq!(sample.message.as_deref(), Some("outside"));
+}
+
+/// Invalid options and contradictory answers fail and leave the previous record in place.
+#[test]
+fn publish_errors() {
+    let system = System::new();
+    let output = system.run(&[
+        "status",
+        "publish",
+        "app",
+        "--usable",
+        "unknown",
+        "--healthy",
+        "yes",
+        "--max-age",
+        "60s",
+    ]);
+    assert_eq!(output.status.code(), Some(3), "{output:?}");
+    assert!(String::from_utf8_lossy(&output.stderr).contains("healthy is Yes"));
+
+    for age in ["60", "0s", "18446744073709551615s"] {
+        let output = system.run(&[
+            "metric",
+            "publish",
+            "metric",
+            "--value",
+            "3",
+            "--max-age",
+            age,
+        ]);
+        assert_eq!(output.status.code(), Some(3), "{output:?}");
+    }
+    let records = Records::discover(system.root.path());
+    let status = records.health_statuses().next().unwrap();
+    assert_eq!(status.message.as_deref(), Some("queue backlog"));
+    assert_eq!(status.healthy, Answer::No);
+    assert_eq!(records.metric_samples().len(), 0);
 }
