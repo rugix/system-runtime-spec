@@ -155,8 +155,8 @@ fn health_show() {
 #[test]
 fn health_default_boot_grace() {
     let system = System::new();
-    let grace = u64::MAX.to_string();
-    let output = system.run(&["health", "--default-boot-grace-ms", &grace, "show", "db"]);
+    let grace = format!("{}ms", u64::MAX);
+    let output = system.run(&["health", "--default-boot-grace", &grace, "show", "db"]);
     assert_eq!(output.status.code(), Some(0));
     let stdout = String::from_utf8(output.stdout).unwrap();
     assert!(stdout.contains("db (pending)"));
@@ -166,12 +166,32 @@ fn health_default_boot_grace() {
         "check",
         "db",
         "--json",
-        "--default-boot-grace-ms",
+        "--default-boot-grace",
         &grace,
     ]);
     assert_eq!(output.status.code(), Some(2));
     let result: HealthNodeResult = decode(&output);
     assert_eq!(result.problem, Some(HealthProblem::Pending));
+}
+
+/// A zero duration disables the default, and unitless durations are rejected.
+#[test]
+fn health_zero_default_boot_grace() {
+    let system = System::new();
+    let output = system.run(&[
+        "health",
+        "check",
+        "db",
+        "--json",
+        "--default-boot-grace",
+        "0s",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    let result: HealthNodeResult = decode(&output);
+    assert_eq!(result.problem, Some(HealthProblem::Missing));
+
+    let output = system.run(&["health", "show", "--default-boot-grace", "30000"]);
+    assert_eq!(output.status.code(), Some(3));
 }
 
 /// Exits with 3 on invalid arguments, so that they cannot be mistaken for an answer.

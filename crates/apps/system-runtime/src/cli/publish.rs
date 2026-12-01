@@ -8,6 +8,7 @@ use system_runtime_spec::publish::{publish_metric, publish_status};
 use system_runtime_spec::types::health::{Answer, HealthContext, HealthStatus};
 use system_runtime_spec::types::metric::MetricSample;
 
+use super::duration::parse_positive_duration;
 use super::{CliError, Outcome};
 
 #[derive(Subcommand)]
@@ -61,7 +62,7 @@ impl From<AnswerArg> for Answer {
 #[derive(Args)]
 pub struct EvidenceArgs {
     /// How long the observation is valid, as a positive integer followed by ms, s, m, h, or d.
-    #[arg(long, value_name = "DURATION", value_parser = parse_max_age)]
+    #[arg(long, value_name = "DURATION", value_parser = parse_positive_duration)]
     max_age: u64,
     /// Owner of the record.
     #[arg(long)]
@@ -123,26 +124,4 @@ pub fn metric(command: MetricCommand, root: &Path) -> Result<Outcome, Report<Cli
     publish_metric(root, evidence.directory.as_deref(), &sample)
         .whatever_with(|_| format!("failed to publish sample for {:?}", sample.id.as_str()))?;
     Ok(Outcome::Positive)
-}
-
-/// Parse a positive duration representable in whole milliseconds.
-fn parse_max_age(input: &str) -> Result<u64, &'static str> {
-    let unit_start = input
-        .find(|c: char| !c.is_ascii_digit())
-        .unwrap_or(input.len());
-    let (amount, unit) = input.split_at(unit_start);
-    let factor = match unit {
-        "ms" => 1,
-        "s" => 1_000,
-        "m" => 60_000,
-        "h" => 3_600_000,
-        "d" => 86_400_000,
-        _ => return Err("expected a positive integer followed by ms, s, m, h, or d"),
-    };
-    amount
-        .parse::<u64>()
-        .ok()
-        .and_then(|amount| amount.checked_mul(factor))
-        .filter(|&millis| millis > 0)
-        .ok_or("duration must be positive and fit in a 64-bit millisecond count")
 }

@@ -80,12 +80,16 @@ unknown  unknown  └── app.db (missing)
 `system-runtime health check <node>` prints whether a node is healthy, or with `--usable`
 whether it is usable, and reports the answer through its exit code.
 
-Pass `--default-boot-grace-ms <ms>` to `system-runtime health` to set the boot grace period for
-nodes that read a status record or metric sample and omit `bootGraceMs`. During the grace
-period, a missing record or one from another boot appears as `pending` in text and `Pending` in
-JSON. The answer remains unknown.
-For example, `system-runtime health --default-boot-grace-ms 30000 show` gives those nodes 30
-seconds from boot to report.
+Pass `--default-boot-grace <duration>` to `system-runtime health` to set the boot grace
+period for nodes that read a status record or metric sample and omit `bootGraceMs`.
+For example, with `system-runtime health --default-boot-grace 30s show`, a node's missing
+record or record from another boot appears as `pending` during the first 30 seconds after
+boot. JSON reports use the problem `Pending`. The answer remains unknown, so
+`health check` exits with 2.
+
+Use a nonnegative integer followed by `ms`, `s`, `m`, `h`, or `d`. Omit the option or set
+`--default-boot-grace 0s` to leave the default grace period disabled. Nodes with their own
+`bootGraceMs` use that value.
 
 ## Publish Health Evidence
 

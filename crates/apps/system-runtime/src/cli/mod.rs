@@ -11,6 +11,7 @@ use tracing_subscriber::EnvFilter;
 use tracing_subscriber::filter::LevelFilter;
 
 mod components;
+mod duration;
 mod health;
 mod output;
 mod publish;

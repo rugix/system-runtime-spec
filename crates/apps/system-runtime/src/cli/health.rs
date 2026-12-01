@@ -10,14 +10,15 @@ use system_runtime_spec::types::health::{
     Answer, HealthContext, HealthNodeResult, HealthProblem, HealthReport,
 };
 
+use super::duration::parse_duration;
 use super::output::{print, print_diagnostics, print_json, table};
 use super::{CliError, Options, Outcome, discover};
 
 #[derive(Args)]
 pub struct HealthArgs {
-    /// Boot grace period for nodes that omit it, in milliseconds.
-    #[arg(long, global = true, value_name = "MS")]
-    default_boot_grace_ms: Option<u64>,
+    /// Boot grace period for nodes that omit it, for example 30s. Use 0s to disable the default.
+    #[arg(long, global = true, value_name = "DURATION", value_parser = parse_duration)]
+    default_boot_grace: Option<u64>,
     #[command(subcommand)]
     command: Command,
 }
@@ -47,7 +48,7 @@ pub fn run(args: HealthArgs, options: &Options) -> Result<Outcome, Report<CliErr
     let report = discover(&options.root)?.evaluate_health_with_options(
         &context,
         HealthEvaluationOptions {
-            default_boot_grace_ms: args.default_boot_grace_ms,
+            default_boot_grace_ms: args.default_boot_grace,
         },
     );
     match args.command {
