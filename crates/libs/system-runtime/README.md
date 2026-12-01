@@ -48,6 +48,22 @@ answers `Unknown`. Pass
 `Records::evaluate_health_with_options` to give nodes that omit `bootGraceMs` 30 seconds from
 boot. A node can set `bootGraceMs` to zero to disable its grace period.
 
+## Explain a Health Report
+
+Use `Records::health_issues` with the records that produced the report. For example,
+`records.health_issues(&report, Some("rugix.apps"))` collects non-healthy checks, aggregates
+with their own problems, and missing nodes starting at `rugix.apps`. If the requested ID is
+absent from the report, the method returns one `HealthIssue::Missing` for it. Pass `None` to
+search the entire report.
+
+Issues appear in severity order from unhealthy to degraded to unknown. Within a state, reported
+results keep their report order. Missing IDs follow in the order their references first appear
+among the results searched.
+
+To see how inputs contribute to an aggregate's answers, use `Records::effective_health_inputs`.
+It returns the input IDs and modes in evaluation order for each aggregate. A rule's first entry
+for an input supplies the mode. If the rule omits the input, its first attachment supplies it.
+
 ## Publish Health Evidence
 
 An observed health node takes its answers from a status record. Capture a `HealthContext`

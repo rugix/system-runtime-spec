@@ -2,11 +2,12 @@
 //! node is healthy or usable.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write;
 
 use clap::{Args, Subcommand};
 use reportify::{Report, bail};
-use system_runtime_spec::HealthEvaluationOptions;
 use system_runtime_spec::types::health::{Answer, HealthNodeResult, HealthProblem, HealthReport};
+use system_runtime_spec::{HealthEvaluationOptions, HealthIssue, HealthState, Records};
 
 use super::duration::parse_duration;
 use super::output::{print, print_diagnostics, print_json, table};
@@ -42,7 +43,8 @@ enum Command {
 #[tracing::instrument(level = "debug", skip_all, fields(root = %options.root.display()))]
 pub fn run(args: HealthArgs, options: &Options) -> Result<Outcome, Report<CliError>> {
     let context = current_health_context()?;
-    let report = discover(&options.root)?.evaluate_health_with_options(
+    let records = discover(&options.root)?;
+    let report = records.evaluate_health_with_options(
         &context,
         HealthEvaluationOptions {
             default_boot_grace_ms: args.default_boot_grace,
@@ -50,7 +52,7 @@ pub fn run(args: HealthArgs, options: &Options) -> Result<Outcome, Report<CliErr
     );
     match args.command {
         Command::Show { node } => show(report, node.as_deref(), options),
-        Command::Check { node, usable } => check(&report, &node, usable, options),
+        Command::Check { node, usable } => check(&records, &report, &node, usable, options),
     }
 }
 
@@ -89,6 +91,7 @@ fn show(
 }
 
 fn check(
+    records: &Records,
     report: &HealthReport,
     node: &str,
     usable: bool,
@@ -104,7 +107,23 @@ fn check(
     if options.json {
         print_json(result)?;
     } else {
-        print(&format!("{}\n", answer(value)))?;
+        let mut output = format!("{}\n", answer(value));
+        if value != Answer::Yes {
+            for issue in records.health_issues(report, Some(node)) {
+                let state = match issue.state() {
+                    HealthState::Unhealthy => "unhealthy",
+                    HealthState::Degraded => "degraded",
+                    HealthState::Unknown => "unknown",
+                    HealthState::Healthy => "healthy",
+                };
+                let details = match issue {
+                    HealthIssue::Node(result) => node_details(result),
+                    HealthIssue::Missing(id) => format!("{id} (missing)"),
+                };
+                writeln!(output, "- {state} {details}").expect("writing to a String succeeds");
+            }
+        }
+        print(&output)?;
     }
     Ok(match value {
         Answer::Yes => Outcome::Positive,

@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::Records;
+use crate::health_graph::{HealthInputs, HealthNodes};
 use crate::records::Record;
 use crate::types::common::{Diagnostic, DiagnosticKind, Severity};
 use crate::types::health::*;
@@ -120,12 +121,12 @@ struct Evaluation<'a> {
     diagnostics: Vec<Diagnostic>,
     reported: BTreeSet<String>,
     order: Vec<String>,
-    nodes: BTreeMap<String, Record<HealthNode>>,
+    nodes: BTreeMap<String, &'a Record<HealthNode>>,
     conflicts: BTreeSet<String>,
     statuses: BTreeMap<String, Vec<Record<HealthStatus>>>,
     metrics: BTreeMap<String, Vec<Record<MetricDefinition>>>,
     samples: BTreeMap<String, Vec<Record<MetricSample>>>,
-    inputs: BTreeMap<String, Vec<(String, InputMode)>>,
+    inputs: HealthInputs,
     unsupported: BTreeSet<String>,
     on_cycle: BTreeSet<String>,
     results: BTreeMap<String, HealthNodeResult>,
@@ -133,7 +134,7 @@ struct Evaluation<'a> {
 
 impl<'a> Evaluation<'a> {
     fn new(
-        records: &Records,
+        records: &'a Records,
         context: &'a HealthContext,
         options: HealthEvaluationOptions,
     ) -> Self {
@@ -144,47 +145,41 @@ impl<'a> Evaluation<'a> {
             DiagnosticKind::MetricSample,
             DiagnosticKind::DirectoryConfig,
         ]);
-        let nodes = &records.health_nodes;
-        let mut order = Vec::new();
-        for node in nodes {
-            if !order.contains(&node.value.id.0) {
-                order.push(node.value.id.0.clone());
-            }
-        }
-        let groups = group(nodes, |node| &node.id.0);
+        let nodes = HealthNodes::new(records);
+        let mut resolved = nodes.resolve_inputs();
+        resolved.unsupported.extend(
+            nodes
+                .unique
+                .iter()
+                .filter(|(_, node)| node.unsupported)
+                .map(|(id, _)| id.clone()),
+        );
         let mut evaluation = Self {
             context,
             options,
             diagnostics,
             reported: BTreeSet::new(),
-            order,
-            nodes: BTreeMap::new(),
-            conflicts: BTreeSet::new(),
+            order: nodes.order,
+            nodes: nodes.unique,
+            conflicts: nodes.conflicts,
             statuses: group(&records.health_statuses, |status| &status.id.0),
             metrics: group(&records.metrics, |metric| &metric.id.0),
             samples: group(&records.metric_samples, |sample| &sample.id.0),
-            inputs: BTreeMap::new(),
-            unsupported: BTreeSet::new(),
+            inputs: resolved.inputs,
+            unsupported: resolved.unsupported,
             on_cycle: BTreeSet::new(),
             results: BTreeMap::new(),
         };
-        for (id, mut group) in groups {
-            if group.len() > 1 {
-                evaluation.diagnose(
-                    Severity::Error,
-                    DiagnosticKind::HealthNode,
-                    format!("several nodes have the ID {id:?}"),
-                );
-                evaluation.conflicts.insert(id);
-            } else {
-                let node = group.pop().expect("groups are not empty");
-                if node.unsupported {
-                    evaluation.unsupported.insert(id.clone());
-                }
-                evaluation.nodes.insert(id, node);
-            }
+        for id in evaluation.conflicts.clone() {
+            evaluation.diagnose(
+                Severity::Error,
+                DiagnosticKind::HealthNode,
+                format!("several nodes have the ID {id:?}"),
+            );
         }
-        evaluation.resolve_inputs();
+        for message in resolved.missing_input_warnings {
+            evaluation.diagnose(Severity::Warning, DiagnosticKind::HealthNode, message);
+        }
         evaluation.on_cycle = evaluation.find_cycles();
         for id in evaluation.order.clone() {
             if evaluation.on_cycle.contains(&id) {
@@ -202,62 +197,6 @@ impl<'a> Evaluation<'a> {
         if self.reported.insert(message.clone()) {
             self.diagnostics
                 .push(Diagnostic::new(severity, kind, message));
-        }
-    }
-
-    fn aggregate_rule(&self, id: &str) -> Option<&AggregationRule> {
-        match &self.nodes.get(id)?.value.rule {
-            Some(HealthRule::Aggregate(rule)) => Some(rule),
-            _ => None,
-        }
-    }
-
-    fn resolve_inputs(&mut self) {
-        let mut attached: BTreeMap<String, Vec<(String, InputMode)>> = BTreeMap::new();
-        let mut unsupported = Vec::new();
-        for id in &self.order {
-            let Some(node) = self.nodes.get(id) else {
-                continue;
-            };
-            for attachment in node.value.part_of.iter().flatten() {
-                let parent = &attachment.node.0;
-                if self.aggregate_rule(parent).is_none() {
-                    continue;
-                }
-                if node.unsupported_parents.contains(parent) {
-                    unsupported.push(parent.clone());
-                }
-                attached
-                    .entry(parent.clone())
-                    .or_default()
-                    .push((id.clone(), attachment.mode.unwrap_or(InputMode::Counted)));
-            }
-        }
-        self.unsupported.extend(unsupported);
-        let mut missing = Vec::new();
-        for id in &self.order {
-            let Some(rule) = self.aggregate_rule(id) else {
-                continue;
-            };
-            let mut inputs: Vec<(String, InputMode)> = Vec::new();
-            for entry in rule.inputs.iter().flatten() {
-                let child = &entry.node.0;
-                if !self.nodes.contains_key(child) && !self.conflicts.contains(child) {
-                    missing.push(format!("input {child:?} of {id:?} does not exist"));
-                }
-                if !inputs.iter().any(|(existing, _)| existing == child) {
-                    inputs.push((child.clone(), entry.mode.unwrap_or(InputMode::Counted)));
-                }
-            }
-            for (child, mode) in attached.remove(id).unwrap_or_default() {
-                if !inputs.iter().any(|(existing, _)| *existing == child) {
-                    inputs.push((child, mode));
-                }
-            }
-            self.inputs.insert(id.clone(), inputs);
-        }
-        for message in missing {
-            self.diagnose(Severity::Warning, DiagnosticKind::HealthNode, message);
         }
     }
 
