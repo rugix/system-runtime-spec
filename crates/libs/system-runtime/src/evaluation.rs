@@ -342,6 +342,8 @@ impl<'a> Evaluation<'a> {
                     problem: Some(HealthProblem::Conflict),
                     message: None,
                     annotations: None,
+                    observed_at_ms: None,
+                    value: None,
                 });
             } else {
                 results.push(self.result(&id));
@@ -382,6 +384,8 @@ impl<'a> Evaluation<'a> {
             problem: None,
             message: None,
             annotations: None,
+            observed_at_ms: None,
+            value: None,
         };
         let rule = node.rule.clone();
         if self.on_cycle.contains(id) {
@@ -488,6 +492,7 @@ impl<'a> Evaluation<'a> {
         }
         result.message = record.message.clone();
         result.annotations = record.annotations.clone();
+        result.observed_at_ms = Some(record.observed_at_ms);
     }
 
     fn threshold(&mut self, result: &mut HealthNodeResult, id: &str, rule: &ThresholdRule) {
@@ -565,6 +570,8 @@ impl<'a> Evaluation<'a> {
         };
         result.message = record.message.clone();
         result.annotations = record.annotations.clone();
+        result.observed_at_ms = Some(record.observed_at_ms);
+        result.value = Some(record.value);
     }
 
     fn aggregate(&mut self, result: &mut HealthNodeResult, id: &str, rule: &AggregationRule) {

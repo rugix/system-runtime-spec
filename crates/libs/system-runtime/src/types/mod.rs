@@ -4957,57 +4957,14 @@ pub mod health {
         pub annotations: ::std::option::Option<
             ::std::collections::BTreeMap<::std::string::String, ::sidex::types::JsonValue>,
         >,
+        #[doc = "Boot-time clock value when the fresh evidence was observed, in milliseconds.\n"]
+        pub observed_at_ms: ::std::option::Option<u64>,
+        #[doc = "Measured value of the fresh sample, in the metric's unit. Present only for threshold nodes.\n"]
+        pub value: ::std::option::Option<f64>,
     }
     #[automatically_derived]
     impl ::sidex::Shaped for HealthNodeResult {
-        const SHAPE: &'static ::sidex::Shape = &::sidex::Shape::new(
-            "::system_runtime::health::HealthNodeResult",
-            ::sidex::shape::ShapeKind::Record(::sidex::shape::RecordShape::new(&[
-                ::sidex::shape::FieldShape::new("id", ::sidex::shape::shape_of::<HealthNodeId>)
-                    .with_docs("ID of the node.\n"),
-                ::sidex::shape::FieldShape::new(
-                    "owner",
-                    ::sidex::shape::shape_of::<::std::string::String>,
-                )
-                .with_docs("Owner of the node.\n")
-                .optional(),
-                ::sidex::shape::FieldShape::new("usable", ::sidex::shape::shape_of::<Answer>)
-                    .with_docs("Whether the minimum criteria are met.\n"),
-                ::sidex::shape::FieldShape::new("healthy", ::sidex::shape::shape_of::<Answer>)
-                    .with_docs("Whether the desired criteria are met.\n"),
-                ::sidex::shape::FieldShape::new(
-                    "inputs",
-                    ::sidex::shape::shape_of::<::std::vec::Vec<HealthNodeId>>,
-                )
-                .with_docs("IDs of the inputs of an aggregate node; empty for other nodes.\n"),
-                ::sidex::shape::FieldShape::new(
-                    "problem",
-                    ::sidex::shape::shape_of::<HealthProblem>,
-                )
-                .with_docs(
-                    "Problem that kept the node's evidence or rule from determining its answers.\n",
-                )
-                .optional(),
-                ::sidex::shape::FieldShape::new(
-                    "message",
-                    ::sidex::shape::shape_of::<::std::string::String>,
-                )
-                .with_docs("Message of the fresh evidence.\n")
-                .optional(),
-                ::sidex::shape::FieldShape::new(
-                    "annotations",
-                    ::sidex::shape::shape_of::<
-                        ::std::collections::BTreeMap<
-                            ::std::string::String,
-                            ::sidex::types::JsonValue,
-                        >,
-                    >,
-                )
-                .with_docs("Annotations of the fresh evidence.\n")
-                .optional(),
-            ])),
-        )
-        .with_docs("Answers of one node.\n");
+        const SHAPE : & 'static :: sidex :: Shape = & :: sidex :: Shape :: new ("::system_runtime::health::HealthNodeResult" , :: sidex :: shape :: ShapeKind :: Record (:: sidex :: shape :: RecordShape :: new (& [:: sidex :: shape :: FieldShape :: new ("id" , :: sidex :: shape :: shape_of :: < HealthNodeId > ,) . with_docs ("ID of the node.\n") , :: sidex :: shape :: FieldShape :: new ("owner" , :: sidex :: shape :: shape_of :: < :: std :: string :: String > ,) . with_docs ("Owner of the node.\n") . optional () , :: sidex :: shape :: FieldShape :: new ("usable" , :: sidex :: shape :: shape_of :: < Answer > ,) . with_docs ("Whether the minimum criteria are met.\n") , :: sidex :: shape :: FieldShape :: new ("healthy" , :: sidex :: shape :: shape_of :: < Answer > ,) . with_docs ("Whether the desired criteria are met.\n") , :: sidex :: shape :: FieldShape :: new ("inputs" , :: sidex :: shape :: shape_of :: < :: std :: vec :: Vec < HealthNodeId , > > ,) . with_docs ("IDs of the inputs of an aggregate node; empty for other nodes.\n") , :: sidex :: shape :: FieldShape :: new ("problem" , :: sidex :: shape :: shape_of :: < HealthProblem > ,) . with_docs ("Problem that kept the node's evidence or rule from determining its answers.\n") . optional () , :: sidex :: shape :: FieldShape :: new ("message" , :: sidex :: shape :: shape_of :: < :: std :: string :: String > ,) . with_docs ("Message of the fresh evidence.\n") . optional () , :: sidex :: shape :: FieldShape :: new ("annotations" , :: sidex :: shape :: shape_of :: < :: std :: collections :: BTreeMap < :: std :: string :: String , :: sidex :: types :: JsonValue , > > ,) . with_docs ("Annotations of the fresh evidence.\n") . optional () , :: sidex :: shape :: FieldShape :: new ("observed_at_ms" , :: sidex :: shape :: shape_of :: < u64 > ,) . with_docs ("Boot-time clock value when the fresh evidence was observed, in milliseconds.\n") . optional () . json_name ("observedAtMs") , :: sidex :: shape :: FieldShape :: new ("value" , :: sidex :: shape :: shape_of :: < f64 > ,) . with_docs ("Measured value of the fresh sample, in the metric's unit. Present only for threshold nodes.\n") . optional ()]))) . with_docs ("Answers of one node.\n") ;
     }
     #[automatically_derived]
     impl ::sidex::Encode for HealthNodeResult {
@@ -5043,6 +5000,14 @@ pub mod health {
                     .annotations
                     .as_ref()
                     .map(|value| ::sidex::Encode::encode(value)),
+                8usize => self
+                    .observed_at_ms
+                    .as_ref()
+                    .map(|value| ::sidex::Encode::encode(value)),
+                9usize => self
+                    .value
+                    .as_ref()
+                    .map(|value| ::sidex::Encode::encode(value)),
                 _ => ::std::option::Option::None,
             }
         }
@@ -5063,6 +5028,8 @@ pub mod health {
             let mut __field_7 = ::std::option::Option::<
                 ::std::collections::BTreeMap<::std::string::String, ::sidex::types::JsonValue>,
             >::None;
+            let mut __field_8 = ::std::option::Option::<u64>::None;
+            let mut __field_9 = ::std::option::Option::<f64>::None;
             decoder.record(<Self as ::sidex::Shaped>::SHAPE, &mut |index, decoder| {
                 match index {
                     0usize => {
@@ -5108,6 +5075,14 @@ pub mod health {
                             decoder
                         )?)
                     }
+                    8usize => {
+                        __field_8 =
+                            ::std::option::Option::Some(<u64 as ::sidex::Decode>::decode(decoder)?)
+                    }
+                    9usize => {
+                        __field_9 =
+                            ::std::option::Option::Some(<f64 as ::sidex::Decode>::decode(decoder)?)
+                    }
                     _ => {}
                 }
                 ::std::result::Result::Ok(())
@@ -5124,6 +5099,8 @@ pub mod health {
                 problem: __field_5,
                 message: __field_6,
                 annotations: __field_7,
+                observed_at_ms: __field_8,
+                value: __field_9,
             })
         }
     }
@@ -5161,6 +5138,8 @@ pub mod health {
                 problem: ::std::default::Default::default(),
                 message: ::std::default::Default::default(),
                 annotations: ::std::default::Default::default(),
+                observed_at_ms: ::std::default::Default::default(),
+                value: ::std::default::Default::default(),
             }
         }
         #[doc = "Sets the value of `id`."]
@@ -5260,6 +5239,29 @@ pub mod health {
             >,
         ) -> Self {
             self.annotations = annotations;
+            self
+        }
+        #[doc = "Sets the value of `observed_at_ms`."]
+        pub fn set_observed_at_ms(
+            &mut self,
+            observed_at_ms: ::std::option::Option<u64>,
+        ) -> &mut Self {
+            self.observed_at_ms = observed_at_ms;
+            self
+        }
+        #[doc = "Sets the value of `observed_at_ms`."]
+        pub fn with_observed_at_ms(mut self, observed_at_ms: ::std::option::Option<u64>) -> Self {
+            self.observed_at_ms = observed_at_ms;
+            self
+        }
+        #[doc = "Sets the value of `value`."]
+        pub fn set_value(&mut self, value: ::std::option::Option<f64>) -> &mut Self {
+            self.value = value;
+            self
+        }
+        #[doc = "Sets the value of `value`."]
+        pub fn with_value(mut self, value: ::std::option::Option<f64>) -> Self {
+            self.value = value;
             self
         }
     }

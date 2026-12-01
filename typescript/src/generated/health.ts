@@ -279,8 +279,14 @@ export const HealthReport = {
                                                         "message"?: __sidex_types.builtins.String, /**
                                             * Annotations of the fresh evidence.
                                             */
-                                                        "annotations"?: { [key: string]: __sidex_types.builtins.Json } };
+                                                        "annotations"?: { [key: string]: __sidex_types.builtins.Json }, /**
+                                            * Boot-time clock value when the fresh evidence was observed, in milliseconds.
+                                            */
+                                                        "observedAtMs"?: __sidex_types.builtins.U64, /**
+                                            * Measured value of the fresh sample, in the metric's unit. Present only for threshold nodes.
+                                            */
+                                                        "value"?: __sidex_types.builtins.F64 };
 
 export const HealthNodeResult = {
-    ...__sidex_types.checker<HealthNodeResult>((): __sidex_types.Check => __sidex_types.record([["id", __sidex_types.lazy((): __sidex_types.Checker<unknown> => HealthNodeId), false], ["owner", __sidex_types.builtin("string"), true], ["usable", __sidex_types.lazy((): __sidex_types.Checker<unknown> => Answer), false], ["healthy", __sidex_types.lazy((): __sidex_types.Checker<unknown> => Answer), false], ["inputs", __sidex_types.sequence(__sidex_types.lazy((): __sidex_types.Checker<unknown> => HealthNodeId)), false], ["problem", __sidex_types.lazy((): __sidex_types.Checker<unknown> => HealthProblem), true], ["message", __sidex_types.builtin("string"), true], ["annotations", __sidex_types.map(__sidex_types.builtin("string"), __sidex_types.builtin("json")), true]], [])),
+    ...__sidex_types.checker<HealthNodeResult>((): __sidex_types.Check => __sidex_types.record([["id", __sidex_types.lazy((): __sidex_types.Checker<unknown> => HealthNodeId), false], ["owner", __sidex_types.builtin("string"), true], ["usable", __sidex_types.lazy((): __sidex_types.Checker<unknown> => Answer), false], ["healthy", __sidex_types.lazy((): __sidex_types.Checker<unknown> => Answer), false], ["inputs", __sidex_types.sequence(__sidex_types.lazy((): __sidex_types.Checker<unknown> => HealthNodeId)), false], ["problem", __sidex_types.lazy((): __sidex_types.Checker<unknown> => HealthProblem), true], ["message", __sidex_types.builtin("string"), true], ["annotations", __sidex_types.map(__sidex_types.builtin("string"), __sidex_types.builtin("json")), true], ["observedAtMs", __sidex_types.builtin("u64"), true], ["value", __sidex_types.builtin("f64"), true]], [])),
 };

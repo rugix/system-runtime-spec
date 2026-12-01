@@ -1471,13 +1471,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -1554,13 +1556,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -1637,13 +1641,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -1720,13 +1726,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Unknown",
             "healthy": "Unknown",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -1803,13 +1811,15 @@
             "id": "a",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Unknown",
             "healthy": "Unknown",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -1886,13 +1896,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -1969,13 +1981,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Unknown",
             "healthy": "Unknown",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -2052,13 +2066,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Unknown",
             "healthy": "Unknown",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -2135,13 +2151,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Unknown",
             "healthy": "Unknown",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -2218,13 +2236,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -2301,13 +2321,15 @@
             "id": "a",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Unknown",
             "healthy": "Unknown",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -2384,13 +2406,15 @@
             "id": "a",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -2467,13 +2491,15 @@
             "id": "a",
             "usable": "Unknown",
             "healthy": "Unknown",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Unknown",
             "healthy": "Unknown",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -2571,13 +2597,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Unknown",
             "healthy": "Unknown",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -2847,7 +2875,8 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": "9007199254740993"
           }
         ],
         "diagnostics": []
@@ -2889,7 +2918,8 @@
             "usable": "Yes",
             "healthy": "No",
             "inputs": [],
-            "message": "Concern"
+            "message": "Concern",
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -3208,13 +3238,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -3289,13 +3321,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Unknown",
             "healthy": "Unknown",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -3370,13 +3404,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -3470,19 +3506,22 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "c",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -3576,19 +3615,22 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "c",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -3682,19 +3724,22 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "c",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -3770,13 +3815,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -3870,19 +3917,22 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "c",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -3976,19 +4026,22 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "c",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -4074,13 +4127,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "c",
@@ -4163,13 +4218,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -4245,13 +4302,15 @@
             "id": "a",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -4326,7 +4385,8 @@
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -4421,19 +4481,22 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "c",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -4547,25 +4610,29 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "c",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "d",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -4642,13 +4709,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -4762,7 +4831,8 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -4797,7 +4867,8 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 10
           }
         ],
         "diagnostics": []
@@ -4985,19 +5056,22 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Unknown",
             "healthy": "Unknown",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "c",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -5144,7 +5218,8 @@
             "owner": "rugix.apps.example",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 3500
           }
         ],
         "diagnostics": []
@@ -5207,7 +5282,9 @@
             "owner": "policy",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 100,
+            "value": -12.5
           }
         ],
         "diagnostics": []
@@ -5270,7 +5347,9 @@
             "owner": "policy",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 100,
+            "value": 75.0
           }
         ],
         "diagnostics": []
@@ -5333,7 +5412,9 @@
             "owner": "policy",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 100,
+            "value": 80.0
           }
         ],
         "diagnostics": []
@@ -5396,7 +5477,9 @@
             "owner": "policy",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 100,
+            "value": 90.0
           }
         ],
         "diagnostics": []
@@ -5459,7 +5542,9 @@
             "owner": "policy",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 100,
+            "value": 91.0
           }
         ],
         "diagnostics": []
@@ -6025,7 +6110,9 @@
             "owner": "policy",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 100,
+            "value": 75.0
           }
         ],
         "diagnostics": []
@@ -6088,7 +6175,9 @@
             "owner": "policy",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 100,
+            "value": 90.0
           }
         ],
         "diagnostics": []
@@ -6151,7 +6240,9 @@
             "owner": "policy",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 100,
+            "value": 52428800.0
           }
         ],
         "diagnostics": []
@@ -6222,7 +6313,9 @@
             "owner": "policy",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 100,
+            "value": 4.6
           }
         ],
         "diagnostics": []
@@ -6275,7 +6368,9 @@
             "owner": "policy",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 100,
+            "value": -50.0
           }
         ],
         "diagnostics": []
@@ -7049,7 +7144,9 @@
             "owner": "policy",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 100,
+            "value": 72.0
           }
         ],
         "diagnostics": []
@@ -7125,7 +7222,9 @@
             "owner": "policy",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 100,
+            "value": 80.0
           },
           {
             "id": "system",
@@ -7216,14 +7315,18 @@
             "owner": "policy",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 100,
+            "value": 72.0
           },
           {
             "id": "commit",
             "owner": "policy",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 100,
+            "value": 72.0
           }
         ],
         "diagnostics": []
@@ -7726,13 +7829,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "c",
@@ -7830,7 +7935,8 @@
             "id": "application",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "thermal",
@@ -7934,19 +8040,22 @@
             "id": "database",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "worker-a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "worker-b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -8041,19 +8150,22 @@
             "id": "database",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "worker-a",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "worker-b",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -8139,13 +8251,15 @@
             "id": "worker-a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "worker-b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -8241,19 +8355,22 @@
             "id": "database",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "worker-a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "worker-b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -8349,19 +8466,22 @@
             "id": "database",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "worker-a",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "worker-b",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -8457,19 +8577,22 @@
             "id": "database",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "worker-a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "worker-b",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -8564,13 +8687,15 @@
             "id": "worker-a",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "worker-b",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -8666,13 +8791,15 @@
             "id": "worker-a",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "worker-b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -8769,19 +8896,22 @@
             "id": "database",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "worker-a",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "worker-b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -8898,19 +9028,22 @@
             "id": "worker-a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "worker-b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           },
           {
             "id": "storage",
             "usable": "Yes",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -9014,13 +9147,16 @@
             "owner": "policy",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 100,
+            "value": 91.0
           },
           {
             "id": "worker",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 90
           }
         ],
         "diagnostics": []
@@ -9074,7 +9210,8 @@
             "id": "app",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -9114,7 +9251,8 @@
             "id": "app",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -9165,13 +9303,15 @@
             "id": "apps",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           },
           {
             "id": "app",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -9243,13 +9383,15 @@
             "id": "core",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           },
           {
             "id": "cloud",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -9327,7 +9469,8 @@
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           },
           {
             "id": "root",
@@ -9343,13 +9486,15 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           },
           {
             "id": "c",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -9425,13 +9570,15 @@
             "id": "a",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -9506,13 +9653,15 @@
             "id": "a",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -9586,13 +9735,15 @@
             "id": "core",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           },
           {
             "id": "app",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -9649,7 +9800,8 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -9763,7 +9915,8 @@
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -9798,7 +9951,8 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Unknown",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -9833,7 +9987,8 @@
             "id": "a",
             "usable": "Unknown",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -9954,7 +10109,8 @@
             "healthy": "Unknown",
             "inputs": [],
             "problem": "Unsupported",
-            "message": "booting"
+            "message": "booting",
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -10135,7 +10291,8 @@
             "id": "app",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": [
@@ -10238,7 +10395,8 @@
             "id": "d",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": [
@@ -10349,7 +10507,8 @@
             "id": "c",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           },
           {
             "id": "a2",
@@ -10426,7 +10585,8 @@
             "id": "a",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -10481,7 +10641,8 @@
             "id": "a",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -10524,7 +10685,8 @@
             "message": "low disk",
             "annotations": {
               "com.example.free": 12
-            }
+            },
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -10575,7 +10737,8 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -10614,7 +10777,8 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -10662,7 +10826,8 @@
             "id": "d",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": [
@@ -10719,7 +10884,8 @@
             "id": "ok",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": [
@@ -10776,7 +10942,8 @@
             "inputs": [],
             "annotations": {
               "com.example.check": "ping"
-            }
+            },
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []
@@ -10895,7 +11062,9 @@
             "usable": "Yes",
             "healthy": "Yes",
             "inputs": [],
-            "message": "ok"
+            "message": "ok",
+            "observedAtMs": 900,
+            "value": 3.0
           }
         ],
         "diagnostics": []
@@ -10948,7 +11117,8 @@
             "id": "a",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": [
@@ -11031,13 +11201,15 @@
             "id": "a",
             "usable": "No",
             "healthy": "No",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           },
           {
             "id": "b",
             "usable": "Yes",
             "healthy": "Yes",
-            "inputs": []
+            "inputs": [],
+            "observedAtMs": 900
           }
         ],
         "diagnostics": []

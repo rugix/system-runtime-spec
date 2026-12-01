@@ -263,12 +263,13 @@ class Evaluation {
     return undefined;
   }
 
-  private copyMessageAndAnnotations(
+  private copyEvidenceDetails(
     result: HealthNodeResult,
     evidence: HealthStatus | MetricSample,
   ): void {
     if (evidence.message !== undefined) result.message = evidence.message;
     if (evidence.annotations !== undefined) result.annotations = evidence.annotations;
+    result.observedAtMs = U64.fromBigInt(U64.toBigInt(evidence.observedAtMs));
   }
 
   private observe(result: HealthNodeResult, node: HealthNode, rule: ObservationRule): void {
@@ -290,7 +291,7 @@ class Evaluation {
     }
     if (status.unsupported) result.problem = "Unsupported";
     else [result.usable, result.healthy] = [status.value.usable, status.value.healthy];
-    this.copyMessageAndAnnotations(result, status.value);
+    this.copyEvidenceDetails(result, status.value);
   }
 
   private threshold(result: HealthNodeResult, node: HealthNode, rule: ThresholdRule): void {
@@ -327,7 +328,8 @@ class Evaluation {
     [result.usable, result.healthy] = contains(rule.healthy, value)
       ? ["Yes", "Yes"]
       : contains(rule.usable, value) ? ["Yes", "No"] : ["No", "No"];
-    this.copyMessageAndAnnotations(result, sample);
+    this.copyEvidenceDetails(result, sample);
+    result.value = F64.fromNumber(value);
   }
 
   private aggregate(result: HealthNodeResult, rule: AggregationRule): void {
