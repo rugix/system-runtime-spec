@@ -7,7 +7,7 @@
 use std::fs::{self, Permissions};
 use std::io::{self, Write};
 use std::os::unix::fs::PermissionsExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::discovery::{SAMPLE_DIRECTORY, STATUS_DIRECTORY};
 use crate::records::{RecordModel, check_directory_path, decode};
@@ -17,10 +17,11 @@ use crate::types::metric::MetricSample;
 /// Publish a status record below an existing system root.
 ///
 /// With `directory: None`, writes to `/run/system-runtime/health/status` under `root`.
-/// Otherwise, supply an absolute path within that root with no wildcards or `..` segments.
-/// The directory is created if needed. Publishing again with the same ID in the same directory
-/// atomically replaces the previous record. Record validation errors use
-/// [`io::ErrorKind::InvalidInput`].
+/// Otherwise, supply an absolute path in the target system, resolved below the root.
+/// The path must have no wildcards or `..` segments. The directory is created if needed.
+/// Publishing atomically replaces the file this function writes for the ID in that directory.
+/// A record for the same ID in another file remains.
+/// Record validation errors use [`io::ErrorKind::InvalidInput`].
 pub fn publish_status(
     root: &Path,
     directory: Option<&str>,
@@ -64,12 +65,7 @@ fn publish<T: RecordModel>(root: &Path, directory: &str, id: &str, record: &T) -
             "publishing requires a directory path without wildcards",
         ));
     }
-    let metadata = fs::metadata(root).map_err(|error| {
-        io::Error::new(
-            error.kind(),
-            format!("failed to read root {}: {error}", root.display()),
-        )
-    })?;
+    let metadata = fs::metadata(root).map_err(|error| io_context("read root", root, error))?;
     if !metadata.is_dir() {
         return Err(invalid_input(format!(
             "root {} is not a directory",
@@ -78,24 +74,21 @@ fn publish<T: RecordModel>(root: &Path, directory: &str, id: &str, record: &T) -
     }
 
     let directory = root.join(directory.trim_start_matches('/'));
-    let result = (|| {
-        fs::create_dir_all(&directory)?;
-        let directory = fs::canonicalize(&directory)?;
-        let mut file = tempfile::Builder::new()
-            .prefix(".publish-")
-            .permissions(Permissions::from_mode(0o644))
-            .tempfile_in(&directory)?;
-        file.write_all(json.as_bytes())?;
-        file.persist(directory.join(filename(id)))
-            .map_err(|error| error.error)?;
-        Ok(())
-    })();
-    result.map_err(|error: io::Error| {
-        io::Error::new(
-            error.kind(),
-            format!("failed to write in {}: {error}", directory.display()),
-        )
-    })
+    fs::create_dir_all(&directory)
+        .map_err(|error| io_context("create directory", &directory, error))?;
+    let directory = fs::canonicalize(&directory)
+        .map_err(|error| io_context("resolve directory", &directory, error))?;
+    let mut file = tempfile::Builder::new()
+        .prefix(".publish-")
+        .permissions(Permissions::from_mode(0o644))
+        .tempfile_in(&directory)
+        .map_err(|error| io_context("create temporary file in", &directory, error))?;
+    file.write_all(json.as_bytes())
+        .map_err(|error| io_context("write temporary file", file.path(), error))?;
+    let destination = directory.join(filename(id));
+    file.persist(&destination)
+        .map_err(|error| io_context("replace destination file", &destination, error.error))?;
+    Ok(())
 }
 
 /// Escape the path separator, the escape marker, and a leading dot. IDs may contain all three.
@@ -109,6 +102,26 @@ fn filename(id: &str) -> String {
 
 fn invalid_input(message: impl std::fmt::Display) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message.to_string())
+}
+
+/// Attach filesystem context while preserving the original error and its kind.
+fn io_context(operation: &'static str, path: &Path, source: io::Error) -> io::Error {
+    #[derive(Debug, thiserror::Error)]
+    #[error("failed to {operation} {path}: {source}")]
+    struct FilesystemError {
+        operation: &'static str,
+        path: PathBuf,
+        source: io::Error,
+    }
+
+    io::Error::new(
+        source.kind(),
+        FilesystemError {
+            operation,
+            path: path.to_owned(),
+            source,
+        },
+    )
 }
 
 #[cfg(test)]
@@ -205,7 +218,17 @@ mod tests {
             1_000,
         );
 
-        assert!(publish_metric(root.path(), Some("/samples"), &sample).is_err());
+        let error = publish_metric(root.path(), Some("/samples"), &sample).unwrap_err();
+        assert!(error.to_string().contains(&format!(
+            "failed to replace destination file {}",
+            target.display()
+        )));
+        let source = std::error::Error::source(&error)
+            .unwrap()
+            .downcast_ref::<io::Error>()
+            .unwrap();
+        assert_eq!(error.kind(), source.kind());
+        assert!(source.raw_os_error().is_some());
         assert!(target.is_dir());
         assert_eq!(fs::read_dir(target.parent().unwrap()).unwrap().count(), 1);
     }

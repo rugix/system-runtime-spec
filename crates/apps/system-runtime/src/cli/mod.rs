@@ -7,6 +7,7 @@ use clap::{Args, Parser, Subcommand};
 use reportify::render::RenderOptions;
 use reportify::{Report, ResultExt, bail};
 use system_runtime_spec::Records;
+use system_runtime_spec::types::health::HealthContext;
 use tracing_subscriber::EnvFilter;
 use tracing_subscriber::filter::LevelFilter;
 
@@ -114,6 +115,10 @@ pub fn main() -> ExitCode {
             ExitCode::from(FAILURE)
         }
     }
+}
+
+fn current_health_context() -> Result<HealthContext, Report<CliError>> {
+    HealthContext::current().whatever("failed to read the boot ID and boot-time clock")
 }
 
 /// Read the records below `root`, which must be a directory.

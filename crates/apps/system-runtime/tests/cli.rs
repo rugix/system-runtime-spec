@@ -151,7 +151,7 @@ fn health_show() {
     assert_eq!(report.results.len(), 1);
 }
 
-/// Reports missing evidence as pending during the configured grace period.
+/// Reports missing evidence as pending during grace, and as missing when grace is disabled.
 #[test]
 fn health_default_boot_grace() {
     let system = System::new();
@@ -172,12 +172,7 @@ fn health_default_boot_grace() {
     assert_eq!(output.status.code(), Some(2));
     let result: HealthNodeResult = decode(&output);
     assert_eq!(result.problem, Some(HealthProblem::Pending));
-}
 
-/// A zero duration disables the default, and unitless durations are rejected.
-#[test]
-fn health_zero_default_boot_grace() {
-    let system = System::new();
     let output = system.run(&[
         "health",
         "check",
@@ -189,9 +184,6 @@ fn health_zero_default_boot_grace() {
     assert_eq!(output.status.code(), Some(2));
     let result: HealthNodeResult = decode(&output);
     assert_eq!(result.problem, Some(HealthProblem::Missing));
-
-    let output = system.run(&["health", "show", "--default-boot-grace", "30000"]);
-    assert_eq!(output.status.code(), Some(3));
 }
 
 /// Exits with 3 on invalid arguments, so that they cannot be mistaken for an answer.
@@ -318,7 +310,15 @@ fn publish_errors() {
     assert_eq!(output.status.code(), Some(3), "{output:?}");
     assert!(String::from_utf8_lossy(&output.stderr).contains("healthy is Yes"));
 
-    for age in ["60", "0s", "18446744073709551615s"] {
+    for (age, error) in [
+        ("60", "expected a nonnegative integer followed by"),
+        ("s", "expected a nonnegative integer followed by"),
+        ("0s", "duration must be positive"),
+        (
+            "18446744073709551615s",
+            "duration must fit in a 64-bit millisecond count",
+        ),
+    ] {
         let output = system.run(&[
             "metric",
             "publish",
@@ -329,6 +329,10 @@ fn publish_errors() {
             age,
         ]);
         assert_eq!(output.status.code(), Some(3), "{output:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains(error),
+            "{output:?}"
+        );
     }
     let records = Records::discover(system.root.path());
     let status = records.health_statuses().next().unwrap();

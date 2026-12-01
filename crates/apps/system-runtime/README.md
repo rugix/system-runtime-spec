@@ -123,15 +123,16 @@ an operator.
 
 By default, the commands write to `/run/system-runtime/health/status` and
 `/run/system-runtime/metrics/samples`, respectively. A service with its own writable directory
-can use `--directory <dir>` with an absolute path within `--root`. For example,
-`--root /mnt/device --directory /run/telemetry/status` writes to
+can use `--directory <dir>` with an absolute path in the target system, resolved below the root.
+For example, `--root /mnt/device --directory /run/telemetry/status` writes to
 `/mnt/device/run/telemetry/status`. Register the directory under `healthStatuses` or
 `metricSamples` in a [directory configuration](../../../SPEC.md#104-directory-configurations)
 so readers can find the records.
 
-Both commands succeed silently. Repeating a command for the same ID in the same directory
-atomically replaces its record. If you migrate from another publisher that used a different
-file, remove the old file so readers find a single record for the ID.
+Both commands succeed silently and atomically replace the file they write for the ID in
+that directory. A record for the same ID in another file remains. If you migrate from another
+publisher that used a different file, remove the old file so readers find a single record for
+the ID.
 
 ## Common Options
 

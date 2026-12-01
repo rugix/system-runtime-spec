@@ -78,9 +78,10 @@ fn report_queue_backlog(root: &Path) -> io::Result<()> {
 ```
 
 Use `publish::publish_metric` the same way with a `MetricSample` for a defined metric.
-Both Linux functions validate the record and atomically replace the file for its ID. Pass
-`None` to use the standard directory or `Some("/run/my-service/status")` to use an absolute
-path within the system root. Add custom directories to a
+Pass `None` to use the standard directory or `Some("/run/my-service/status")` to specify an
+absolute path in the target system, resolved below the root. Both Linux functions validate the
+record and atomically replace the file they write for the ID in that directory. A record for
+the same ID in another file remains. Add custom directories to a
 [directory configuration](https://github.com/rugix/system-runtime-spec/blob/main/SPEC.md#104-directory-configurations)
 so readers discover them.
 

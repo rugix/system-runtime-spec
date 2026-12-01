@@ -5,11 +5,11 @@ use std::path::Path;
 use clap::{Args, Subcommand, ValueEnum};
 use reportify::{Report, ResultExt};
 use system_runtime_spec::publish::{publish_metric, publish_status};
-use system_runtime_spec::types::health::{Answer, HealthContext, HealthStatus};
+use system_runtime_spec::types::health::{Answer, HealthStatus};
 use system_runtime_spec::types::metric::MetricSample;
 
 use super::duration::parse_positive_duration;
-use super::{CliError, Outcome};
+use super::{CliError, Outcome, current_health_context};
 
 #[derive(Subcommand)]
 pub enum StatusCommand {
@@ -73,7 +73,7 @@ pub struct EvidenceArgs {
     /// Human-readable explanation of the observation.
     #[arg(long)]
     message: Option<String>,
-    /// Override the standard destination with an absolute path within --root.
+    /// Set the destination directory as an absolute path in the target system, resolved below the root.
     #[arg(long, value_name = "DIR")]
     directory: Option<String>,
 }
@@ -85,8 +85,7 @@ pub fn status(command: StatusCommand, root: &Path) -> Result<Outcome, Report<Cli
         healthy,
         evidence,
     } = command;
-    let context =
-        HealthContext::current().whatever("failed to read the boot ID and boot-time clock")?;
+    let context = current_health_context()?;
     let status = HealthStatus::new(
         id.into(),
         usable.into(),
@@ -109,8 +108,7 @@ pub fn metric(command: MetricCommand, root: &Path) -> Result<Outcome, Report<Cli
         value,
         evidence,
     } = command;
-    let context =
-        HealthContext::current().whatever("failed to read the boot ID and boot-time clock")?;
+    let context = current_health_context()?;
     let sample = MetricSample::new(
         id.into(),
         value,
