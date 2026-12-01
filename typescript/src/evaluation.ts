@@ -41,6 +41,12 @@ function group<T extends { id: string }>(records: readonly Record<T>[]): Map<str
   return groups;
 }
 
+/** Settings for health evaluation. */
+export interface HealthEvaluationOptions {
+  /** Boot grace period for nodes that omit it, in milliseconds. */
+  defaultBootGraceMs?: builtins.U64;
+}
+
 export function evaluate(
   nodes: readonly Record<HealthNode>[],
   statuses: readonly Record<HealthStatus>[],
@@ -48,8 +54,9 @@ export function evaluate(
   samples: readonly Record<MetricSample>[],
   diagnostics: readonly Diagnostic[],
   context: HealthContext,
+  options: HealthEvaluationOptions,
 ): HealthReport {
-  return new Evaluation(nodes, statuses, metrics, samples, diagnostics, context).report();
+  return new Evaluation(nodes, statuses, metrics, samples, diagnostics, context, options).report();
 }
 
 class Evaluation {
@@ -73,6 +80,7 @@ class Evaluation {
     samples: readonly Record<MetricSample>[],
     diagnostics: readonly Diagnostic[],
     private readonly context: HealthContext,
+    private readonly options: HealthEvaluationOptions,
   ) {
     this.diagnostics = [...diagnostics];
     this.statuses = group(statuses);
@@ -225,14 +233,24 @@ class Evaluation {
     return result;
   }
 
+  private absentEvidenceProblem(
+    problem: HealthProblem,
+    bootGraceMs: builtins.U64 | undefined,
+  ): HealthProblem {
+    const grace = bootGraceMs ?? this.options.defaultBootGraceMs;
+    if (grace !== undefined && U64.toBigInt(this.context.nowMs) < U64.toBigInt(grace)) return "Pending";
+    return problem;
+  }
+
   /** Return why evidence is not fresh, or undefined if it is fresh. */
   private freshnessProblem(
     evidence: HealthStatus | MetricSample,
     owner: string | undefined,
     tag: string | undefined,
     maxAges: (builtins.U64 | undefined)[],
+    bootGraceMs: builtins.U64 | undefined,
   ): HealthProblem | undefined {
-    if (evidence.bootId !== this.context.bootId) return "OtherBoot";
+    if (evidence.bootId !== this.context.bootId) return this.absentEvidenceProblem("OtherBoot", bootGraceMs);
     if (owner !== undefined && evidence.owner !== owner) return "OwnerMismatch";
     if (tag !== undefined && evidence.tag !== tag) return "TagMismatch";
     const now = U64.toBigInt(this.context.nowMs);
@@ -261,11 +279,11 @@ class Evaluation {
       return;
     }
     if (statuses.length === 0) {
-      result.problem = "Missing";
+      result.problem = this.absentEvidenceProblem("Missing", rule.bootGraceMs);
       return;
     }
     const [status] = statuses;
-    const problem = this.freshnessProblem(status.value, node.owner, rule.expectedTag, [rule.maxAgeMs]);
+    const problem = this.freshnessProblem(status.value, node.owner, rule.expectedTag, [rule.maxAgeMs], rule.bootGraceMs);
     if (problem !== undefined) {
       result.problem = problem;
       return;
@@ -296,11 +314,11 @@ class Evaluation {
       return;
     }
     if (samples.length === 0) {
-      result.problem = "Missing";
+      result.problem = this.absentEvidenceProblem("Missing", rule.bootGraceMs);
       return;
     }
     const sample = samples[0].value;
-    const problem = this.freshnessProblem(sample, definition.owner, definition.expectedTag, [definition.maxAgeMs, rule.maxAgeMs]);
+    const problem = this.freshnessProblem(sample, definition.owner, definition.expectedTag, [definition.maxAgeMs, rule.maxAgeMs], rule.bootGraceMs);
     if (problem !== undefined) {
       result.problem = problem;
       return;

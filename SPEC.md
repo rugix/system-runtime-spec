@@ -758,6 +758,11 @@ used, and the node's answers are `Unknown`/`Unknown` with that problem. If evide
 rules of the node's type determine the answers from it, and the node's result carries the `message`
 and `annotations` of the evidence.
 
+An observed or threshold node can declare a _boot grace period_ with `bootGraceMs`, the time after
+boot in which its evidence may not exist yet. A node that omits it has the grace period that the
+evaluator is configured with, or none. While `nowMs` is less than the grace period, a status record
+or metric sample that is missing or from another boot gives the problem `Pending` instead.
+
 > **Example:** A status record observed at 42000 ms with a `maxAgeMs` of 15000 is fresh until
 > just before 57000 ms. If its node declares a `maxAgeMs` of 10000, it is fresh until just before
 > 52000 ms.
@@ -783,6 +788,8 @@ An observed node takes its answers from a status record:
 record ObservationRule {
     /// Upper limit for the age of status records, in milliseconds; must be positive.
     max_age_ms?: u64,
+    /// Time after boot to wait for evidence, in milliseconds. Zero disables the grace period.
+    boot_grace_ms?: u64,
     /// Tag that status records need to carry to be fresh.
     expected_tag?: string,
 }
@@ -923,6 +930,8 @@ record ThresholdRule {
     usable: MetricRange,
     /// Upper limit for the age of samples, in milliseconds; must be positive.
     max_age_ms?: u64,
+    /// Time after boot to wait for evidence, in milliseconds. Zero disables the grace period.
+    boot_grace_ms?: u64,
 }
 
 /// A non-empty range; a missing bound leaves the range unbounded on that side.
@@ -1163,6 +1172,8 @@ The problems are:
 - `Missing`, `OtherBoot`, `OwnerMismatch`, `TagMismatch`, `Future`, and `Expired` for evidence
   that is not fresh ([Section 8.3](#83-evidence)), and `Missing` also for a metric without a
   definition,
+- `Pending` for missing evidence or evidence from another boot during the boot grace period
+  ([Section 8.3](#83-evidence)),
 - `Conflict` for records that contradict each other, such as two nodes with the same ID,
 - `Cycle` for a node on a cycle, and
 - `Unsupported` for a rule type, answer, or input mode unknown to the evaluator

@@ -12,5 +12,6 @@ export * as health from "./generated/health.js";
 export * as metric from "./generated/metric.js";
 export { estimateTimestamp } from "./clock.js";
 export { type RecordModelKind, type RecordModels, SPEC_VERSION } from "./decoding.js";
+export type { HealthEvaluationOptions } from "./evaluation.js";
 export { Records } from "./records.js";
 export { type Parts, Snapshot, SnapshotError } from "./snapshot.js";

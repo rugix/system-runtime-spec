@@ -2,7 +2,7 @@ import { check } from "./compatibility.js";
 import {
   InvalidRecord, type Record, type RecordModelKind, type RecordModels, decode, diagnostic,
 } from "./decoding.js";
-import { evaluate } from "./evaluation.js";
+import { evaluate, type HealthEvaluationOptions } from "./evaluation.js";
 import type { Diagnostic, DiagnosticKind } from "./generated/common.js";
 import type { CompatibilityReport, ComponentDeclaration } from "./generated/component.js";
 import type { HealthContext, HealthNode, HealthReport, HealthStatus } from "./generated/health.js";
@@ -108,11 +108,11 @@ export class Records {
    * diagnostics about health records and directory configurations, including those that
    * evaluation adds.
    */
-  evaluateHealth(context: HealthContext): HealthReport {
+  evaluateHealth(context: HealthContext, options: HealthEvaluationOptions = {}): HealthReport {
     const records = this.#records;
     return evaluate(
       records.HealthNode, records.HealthStatus, records.MetricDefinition, records.MetricSample,
-      this.#diagnosticsAbout([...HEALTH_KINDS, "DirectoryConfig"]), context,
+      this.#diagnosticsAbout([...HEALTH_KINDS, "DirectoryConfig"]), context, options,
     );
   }
 

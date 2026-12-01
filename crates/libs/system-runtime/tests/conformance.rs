@@ -9,7 +9,7 @@ use system_runtime_spec::types::health::{
     HealthClockSample, HealthContext, HealthNode, HealthStatus,
 };
 use system_runtime_spec::types::metric::{MetricDefinition, MetricSample};
-use system_runtime_spec::{Parts, Records, Snapshot};
+use system_runtime_spec::{HealthEvaluationOptions, Parts, Records, Snapshot};
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures")
@@ -207,7 +207,15 @@ fn health() {
     for case in cases("health") {
         let records = records(case.get("records").unwrap());
         let context: HealthContext = decode(case.get("context").unwrap());
-        let report = records.evaluate_health(&context);
+        let report = match case.get("defaultBootGraceMs") {
+            Some(default) => records.evaluate_health_with_options(
+                &context,
+                HealthEvaluationOptions {
+                    default_boot_grace_ms: Some(decode(default)),
+                },
+            ),
+            None => records.evaluate_health(&context),
+        };
         assert_eq!(
             &brief(&report),
             case.get("report").unwrap(),

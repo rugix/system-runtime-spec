@@ -29,8 +29,11 @@ def evaluate(
     samples: Sequence[Record[MetricSample]],
     diagnostics: Sequence[Diagnostic],
     context: HealthContext,
+    default_boot_grace_ms: int | None,
 ) -> HealthReport:
-    return _Evaluation(nodes, statuses, metrics, samples, diagnostics, context).report()
+    return _Evaluation(
+        nodes, statuses, metrics, samples, diagnostics, context, default_boot_grace_ms
+    ).report()
 
 
 def _group[T: HealthNode | HealthStatus | MetricDefinition | MetricSample](
@@ -81,8 +84,10 @@ class _Evaluation:
         samples: Sequence[Record[MetricSample]],
         diagnostics: Sequence[Diagnostic],
         context: HealthContext,
+        default_boot_grace_ms: int | None,
     ) -> None:
         self.context = context
+        self.default_boot_grace_ms = default_boot_grace_ms
         self.reported: set[str] = set()
         self.diagnostics = list(diagnostics)
         self.order = list(dict.fromkeys(node.value.id for node in nodes))
@@ -241,16 +246,27 @@ class _Evaluation:
         self.results[id] = result
         return result
 
+    def _absent_evidence_problem(
+        self, problem: HealthProblem, boot_grace_ms: int | None
+    ) -> HealthProblem:
+        grace_ms = (
+            boot_grace_ms if boot_grace_ms is not None else self.default_boot_grace_ms
+        )
+        if grace_ms is None:
+            return problem
+        return "Pending" if self.context.now_ms < grace_ms else problem
+
     def _freshness_problem(
         self,
         evidence: HealthStatus | MetricSample,
         owner: str | None,
         tag: str | None,
         max_ages: list[int | None],
+        boot_grace_ms: int | None,
     ) -> HealthProblem | None:
         """Return why evidence is not fresh, or None if it is fresh."""
         if evidence.boot_id != self.context.boot_id:
-            return "OtherBoot"
+            return self._absent_evidence_problem("OtherBoot", boot_grace_ms)
         if owner is not None and evidence.owner != owner:
             return "OwnerMismatch"
         if tag is not None and evidence.tag != tag:
@@ -274,11 +290,17 @@ class _Evaluation:
             result.problem = "Conflict"
             return
         if not statuses:
-            result.problem = "Missing"
+            result.problem = self._absent_evidence_problem(
+                "Missing", rule.boot_grace_ms
+            )
             return
         status = statuses[0]
         problem = self._freshness_problem(
-            status.value, node.owner, rule.expected_tag, [rule.max_age_ms]
+            status.value,
+            node.owner,
+            rule.expected_tag,
+            [rule.max_age_ms],
+            rule.boot_grace_ms,
         )
         if problem is not None:
             result.problem = problem
@@ -315,7 +337,9 @@ class _Evaluation:
             result.problem = "Conflict"
             return
         if not samples:
-            result.problem = "Missing"
+            result.problem = self._absent_evidence_problem(
+                "Missing", rule.boot_grace_ms
+            )
             return
         sample = samples[0].value
         problem = self._freshness_problem(
@@ -323,6 +347,7 @@ class _Evaluation:
             definition.owner,
             definition.expected_tag,
             [definition.max_age_ms, rule.max_age_ms],
+            rule.boot_grace_ms,
         )
         if problem is not None:
             result.problem = problem

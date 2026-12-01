@@ -13,6 +13,15 @@
       "minimum": 0,
       "pattern": "^[0-9]+$"
     },
+    "bootGraceMs": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "format": "uint64",
+      "minimum": 0,
+      "pattern": "^[0-9]+$"
+    },
     "expectedTag": {
       "type": "string"
     }

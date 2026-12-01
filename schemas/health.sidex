@@ -43,6 +43,8 @@ variant HealthRule {
 record ObservationRule {
     /// Upper limit for the age of status records, in milliseconds; must be positive.
     max_age_ms?: u64,
+    /// Time after boot to wait for evidence, in milliseconds. Zero disables the grace period.
+    boot_grace_ms?: u64,
     /// Tag that status records need to carry to be fresh.
     expected_tag?: string,
 }
@@ -59,6 +61,8 @@ record ThresholdRule {
     usable: MetricRange,
     /// Upper limit for the age of samples, in milliseconds; must be positive.
     max_age_ms?: u64,
+    /// Time after boot to wait for evidence, in milliseconds. Zero disables the grace period.
+    boot_grace_ms?: u64,
 }
 
 /// Inputs of an aggregate node and the counts they need to meet.
@@ -160,6 +164,8 @@ variant HealthProblem {
     Cycle,
     /// A rule type, answer, or input mode is unknown to the evaluator.
     Unsupported,
+    /// Evidence is missing or belongs to another boot during the node's boot grace period.
+    Pending,
 }
 
 /// Boot and time in which evidence is evaluated.

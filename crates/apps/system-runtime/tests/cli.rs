@@ -1,7 +1,9 @@
 use std::process::Output;
 
 use system_runtime_spec::types::component::{CompatibilityReport, ComponentDeclaration};
-use system_runtime_spec::types::health::{HealthContext, HealthReport};
+use system_runtime_spec::types::health::{
+    HealthContext, HealthNodeResult, HealthProblem, HealthReport,
+};
 
 /// A system root below a temporary directory.
 struct System {
@@ -146,6 +148,29 @@ fn health_show() {
     assert!(lines[3].ends_with("└── db (missing)"));
     let report: HealthReport = decode(&system.run(&["health", "show", "app", "--json"]));
     assert_eq!(report.results.len(), 1);
+}
+
+/// Reports missing evidence as pending during the configured grace period.
+#[test]
+fn health_default_boot_grace() {
+    let system = System::new();
+    let grace = u64::MAX.to_string();
+    let output = system.run(&["health", "--default-boot-grace-ms", &grace, "show", "db"]);
+    assert_eq!(output.status.code(), Some(0));
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.contains("db (pending)"));
+
+    let output = system.run(&[
+        "health",
+        "check",
+        "db",
+        "--json",
+        "--default-boot-grace-ms",
+        &grace,
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    let result: HealthNodeResult = decode(&output);
+    assert_eq!(result.problem, Some(HealthProblem::Pending));
 }
 
 /// Exits with 3 on invalid arguments, so that they cannot be mistaken for an answer.

@@ -63,7 +63,8 @@
         "Expired",
         "Conflict",
         "Cycle",
-        "Unsupported"
+        "Unsupported",
+        "Pending"
       ],
       "description": "Problem that keeps a node's evidence or rule from determining its answers."
     }

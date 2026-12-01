@@ -3,8 +3,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use clap::Subcommand;
+use clap::{Args, Subcommand};
 use reportify::{Report, ResultExt, bail};
+use system_runtime_spec::HealthEvaluationOptions;
 use system_runtime_spec::types::health::{
     Answer, HealthContext, HealthNodeResult, HealthProblem, HealthReport,
 };
@@ -12,8 +13,17 @@ use system_runtime_spec::types::health::{
 use super::output::{print, print_diagnostics, print_json, table};
 use super::{CliError, Options, Outcome, discover};
 
+#[derive(Args)]
+pub struct HealthArgs {
+    /// Boot grace period for nodes that omit it, in milliseconds.
+    #[arg(long, global = true, value_name = "MS")]
+    default_boot_grace_ms: Option<u64>,
+    #[command(subcommand)]
+    command: Command,
+}
+
 #[derive(Subcommand)]
-pub enum Command {
+enum Command {
     /// Show the health of all nodes, or of one node and its inputs.
     Show {
         /// ID of the node to show with its inputs.
@@ -31,11 +41,16 @@ pub enum Command {
 
 /// Run a `health` command on the records below the root directory.
 #[tracing::instrument(level = "debug", skip_all, fields(root = %options.root.display()))]
-pub fn run(command: Command, options: &Options) -> Result<Outcome, Report<CliError>> {
+pub fn run(args: HealthArgs, options: &Options) -> Result<Outcome, Report<CliError>> {
     let context =
         HealthContext::current().whatever("failed to read the boot ID and boot-time clock")?;
-    let report = discover(&options.root)?.evaluate_health(&context);
-    match command {
+    let report = discover(&options.root)?.evaluate_health_with_options(
+        &context,
+        HealthEvaluationOptions {
+            default_boot_grace_ms: args.default_boot_grace_ms,
+        },
+    );
+    match args.command {
         Command::Show { node } => show(report, node.as_deref(), options),
         Command::Check { node, usable } => check(&report, &node, usable, options),
     }
@@ -237,6 +252,7 @@ fn answer(answer: Answer) -> &'static str {
 fn problem_name(problem: HealthProblem) -> &'static str {
     match problem {
         HealthProblem::Missing => "missing",
+        HealthProblem::Pending => "pending",
         HealthProblem::OtherBoot => "other boot",
         HealthProblem::OwnerMismatch => "owner mismatch",
         HealthProblem::TagMismatch => "tag mismatch",

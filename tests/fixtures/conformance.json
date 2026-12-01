@@ -11042,6 +11042,403 @@
         ],
         "diagnostics": []
       }
+    },
+    {
+      "name": "boot grace applies only to absent evidence",
+      "records": {
+        "healthNodes": [
+          {
+            "id": "missing-status",
+            "rule": {
+              "type": "Observed",
+              "bootGraceMs": 100
+            }
+          },
+          {
+            "id": "missing-sample",
+            "rule": {
+              "type": "Threshold",
+              "metric": "no-sample",
+              "healthy": {},
+              "usable": {},
+              "bootGraceMs": 100
+            }
+          },
+          {
+            "id": "old-status",
+            "rule": {
+              "type": "Observed",
+              "bootGraceMs": 100
+            }
+          },
+          {
+            "id": "old-sample",
+            "rule": {
+              "type": "Threshold",
+              "metric": "old",
+              "healthy": {},
+              "usable": {},
+              "bootGraceMs": 100
+            }
+          },
+          {
+            "id": "expired-status",
+            "rule": {
+              "type": "Observed",
+              "bootGraceMs": 100
+            }
+          },
+          {
+            "id": "expired-sample",
+            "rule": {
+              "type": "Threshold",
+              "metric": "expired",
+              "healthy": {},
+              "usable": {},
+              "bootGraceMs": 100
+            }
+          },
+          {
+            "id": "mismatched-status",
+            "rule": {
+              "type": "Observed",
+              "expectedTag": "current",
+              "bootGraceMs": 100
+            }
+          },
+          {
+            "id": "missing-definition",
+            "rule": {
+              "type": "Threshold",
+              "metric": "undefined",
+              "healthy": {},
+              "usable": {},
+              "bootGraceMs": 100
+            }
+          }
+        ],
+        "healthStatuses": [
+          {
+            "id": "old-status",
+            "usable": "Yes",
+            "healthy": "Yes",
+            "bootId": "old",
+            "observedAtMs": 0,
+            "maxAgeMs": 100
+          },
+          {
+            "id": "expired-status",
+            "usable": "Yes",
+            "healthy": "Yes",
+            "bootId": "boot",
+            "observedAtMs": 0,
+            "maxAgeMs": 10
+          },
+          {
+            "id": "mismatched-status",
+            "usable": "Yes",
+            "healthy": "Yes",
+            "bootId": "boot",
+            "observedAtMs": 0,
+            "maxAgeMs": 100
+          }
+        ],
+        "metrics": [
+          {
+            "id": "no-sample",
+            "unit": "1"
+          },
+          {
+            "id": "old",
+            "unit": "1"
+          },
+          {
+            "id": "expired",
+            "unit": "1"
+          }
+        ],
+        "metricSamples": [
+          {
+            "id": "old",
+            "value": 1,
+            "bootId": "old",
+            "observedAtMs": 0,
+            "maxAgeMs": 100
+          },
+          {
+            "id": "expired",
+            "value": 1,
+            "bootId": "boot",
+            "observedAtMs": 0,
+            "maxAgeMs": 10
+          }
+        ]
+      },
+      "context": {
+        "bootId": "boot",
+        "nowMs": 50
+      },
+      "report": {
+        "results": [
+          {
+            "id": "missing-status",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Pending"
+          },
+          {
+            "id": "missing-sample",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Pending"
+          },
+          {
+            "id": "old-status",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Pending"
+          },
+          {
+            "id": "old-sample",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Pending"
+          },
+          {
+            "id": "expired-status",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Expired"
+          },
+          {
+            "id": "expired-sample",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Expired"
+          },
+          {
+            "id": "mismatched-status",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "TagMismatch"
+          },
+          {
+            "id": "missing-definition",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Missing"
+          }
+        ],
+        "diagnostics": []
+      }
+    },
+    {
+      "name": "boot grace ends at its duration",
+      "records": {
+        "healthNodes": [
+          {
+            "id": "at-end",
+            "rule": {
+              "type": "Observed",
+              "bootGraceMs": 100
+            }
+          },
+          {
+            "id": "after-end",
+            "rule": {
+              "type": "Threshold",
+              "metric": "no-sample",
+              "healthy": {},
+              "usable": {},
+              "bootGraceMs": 80
+            }
+          },
+          {
+            "id": "no-grace",
+            "rule": {
+              "type": "Observed"
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "id": "no-sample",
+            "unit": "1"
+          }
+        ]
+      },
+      "context": {
+        "bootId": "boot",
+        "nowMs": 100
+      },
+      "report": {
+        "results": [
+          {
+            "id": "at-end",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Missing"
+          },
+          {
+            "id": "after-end",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Missing"
+          },
+          {
+            "id": "no-grace",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Missing"
+          }
+        ],
+        "diagnostics": []
+      }
+    },
+    {
+      "name": "boot grace defaults yield to explicit periods including zero",
+      "records": {
+        "healthNodes": [
+          {
+            "id": "implicit-observed"
+          },
+          {
+            "id": "explicit-observed",
+            "rule": {
+              "type": "Observed"
+            }
+          },
+          {
+            "id": "default-threshold",
+            "rule": {
+              "type": "Threshold",
+              "metric": "no-sample",
+              "healthy": {},
+              "usable": {}
+            }
+          },
+          {
+            "id": "shorter",
+            "rule": {
+              "type": "Observed",
+              "bootGraceMs": 25
+            }
+          },
+          {
+            "id": "disabled",
+            "rule": {
+              "type": "Threshold",
+              "metric": "no-sample",
+              "healthy": {},
+              "usable": {},
+              "bootGraceMs": 0
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "id": "no-sample",
+            "unit": "1"
+          }
+        ]
+      },
+      "context": {
+        "bootId": "boot",
+        "nowMs": 50
+      },
+      "defaultBootGraceMs": 100,
+      "report": {
+        "results": [
+          {
+            "id": "implicit-observed",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Pending"
+          },
+          {
+            "id": "explicit-observed",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Pending"
+          },
+          {
+            "id": "default-threshold",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Pending"
+          },
+          {
+            "id": "shorter",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Missing"
+          },
+          {
+            "id": "disabled",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Missing"
+          }
+        ],
+        "diagnostics": []
+      }
+    },
+    {
+      "name": "explicit boot grace may outlast the evaluator default",
+      "records": {
+        "healthNodes": [
+          {
+            "id": "default-ended"
+          },
+          {
+            "id": "longer",
+            "rule": {
+              "type": "Observed",
+              "bootGraceMs": 200
+            }
+          }
+        ]
+      },
+      "context": {
+        "bootId": "boot",
+        "nowMs": 100
+      },
+      "defaultBootGraceMs": 100,
+      "report": {
+        "results": [
+          {
+            "id": "default-ended",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Missing"
+          },
+          {
+            "id": "longer",
+            "usable": "Unknown",
+            "healthy": "Unknown",
+            "inputs": [],
+            "problem": "Pending"
+          }
+        ],
+        "diagnostics": []
+      }
     }
   ],
   "snapshots": [

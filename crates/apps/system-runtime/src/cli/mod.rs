@@ -67,8 +67,7 @@ enum Command {
     #[command(subcommand)]
     Components(components::Command),
     /// Show the health of the system and check whether a node is healthy.
-    #[command(subcommand)]
-    Health(health::Command),
+    Health(health::HealthArgs),
 }
 
 /// Run the command of the arguments and return its exit code.
