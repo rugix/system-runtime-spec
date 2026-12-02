@@ -9,8 +9,8 @@ compositions and updates, evaluates health, and sends records to other systems a
 
 ```toml
 [dependencies]
-system-runtime-spec = "0.2"
-sidex = "0.5"
+system-runtime-spec = "0.3"
+sidex = "0.6.2"
 ```
 
 Import the crate as `system_runtime_spec`. The `sidex` crate provides the JSON values and
