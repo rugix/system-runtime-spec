@@ -1,0 +1,125 @@
+//! Commands that publish the latest observation of a health node or metric.
+
+use std::path::Path;
+
+use clap::{Args, Subcommand, ValueEnum};
+use reportify::{Report, ResultExt};
+use system_runtime_spec::publish::{publish_metric, publish_status};
+use system_runtime_spec::types::health::{Answer, HealthStatus};
+use system_runtime_spec::types::metric::MetricSample;
+
+use super::duration::parse_positive_duration;
+use super::{CliError, Outcome, current_health_context};
+
+#[derive(Subcommand)]
+pub enum StatusCommand {
+    /// Publish a status record for an observed node.
+    Publish {
+        /// ID of the observed node.
+        id: String,
+        /// Whether the minimum criteria are met.
+        #[arg(long, value_enum)]
+        usable: AnswerArg,
+        /// Whether the desired criteria are met.
+        #[arg(long, value_enum)]
+        healthy: AnswerArg,
+        #[command(flatten)]
+        evidence: EvidenceArgs,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum MetricCommand {
+    /// Publish a sample for a metric.
+    Publish {
+        /// ID of the metric.
+        id: String,
+        /// Measured value in the unit of the metric.
+        #[arg(long, allow_negative_numbers = true)]
+        value: f64,
+        #[command(flatten)]
+        evidence: EvidenceArgs,
+    },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+pub enum AnswerArg {
+    Yes,
+    No,
+    Unknown,
+}
+
+impl From<AnswerArg> for Answer {
+    fn from(value: AnswerArg) -> Self {
+        match value {
+            AnswerArg::Yes => Self::Yes,
+            AnswerArg::No => Self::No,
+            AnswerArg::Unknown => Self::Unknown,
+        }
+    }
+}
+
+#[derive(Args)]
+pub struct EvidenceArgs {
+    /// How long the observation is valid, as a positive integer followed by ms, s, m, h, or d.
+    #[arg(long, value_name = "DURATION", value_parser = parse_positive_duration)]
+    max_age: u64,
+    /// Owner of the record.
+    #[arg(long)]
+    owner: Option<String>,
+    /// Label identifying the configuration or instance that produced the observation.
+    #[arg(long)]
+    tag: Option<String>,
+    /// Human-readable explanation of the observation.
+    #[arg(long)]
+    message: Option<String>,
+    /// Set the destination directory as an absolute path in the target system, resolved below the root.
+    #[arg(long, value_name = "DIR")]
+    directory: Option<String>,
+}
+
+pub fn status(command: StatusCommand, root: &Path) -> Result<Outcome, Report<CliError>> {
+    let StatusCommand::Publish {
+        id,
+        usable,
+        healthy,
+        evidence,
+    } = command;
+    let context = current_health_context()?;
+    let status = HealthStatus::new(
+        id.into(),
+        usable.into(),
+        healthy.into(),
+        context.boot_id,
+        context.now_ms,
+        evidence.max_age,
+    )
+    .with_owner(evidence.owner)
+    .with_tag(evidence.tag)
+    .with_message(evidence.message);
+    publish_status(root, evidence.directory.as_deref(), &status)
+        .whatever_with(|_| format!("failed to publish status for {:?}", status.id.as_str()))?;
+    Ok(Outcome::Positive)
+}
+
+pub fn metric(command: MetricCommand, root: &Path) -> Result<Outcome, Report<CliError>> {
+    let MetricCommand::Publish {
+        id,
+        value,
+        evidence,
+    } = command;
+    let context = current_health_context()?;
+    let sample = MetricSample::new(
+        id.into(),
+        value,
+        context.boot_id,
+        context.now_ms,
+        evidence.max_age,
+    )
+    .with_owner(evidence.owner)
+    .with_tag(evidence.tag)
+    .with_message(evidence.message);
+    publish_metric(root, evidence.directory.as_deref(), &sample)
+        .whatever_with(|_| format!("failed to publish sample for {:?}", sample.id.as_str()))?;
+    Ok(Outcome::Positive)
+}

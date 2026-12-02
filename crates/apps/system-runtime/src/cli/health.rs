@@ -4,20 +4,19 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use clap::{Args, Subcommand};
-use reportify::{Report, ResultExt, bail};
+use reportify::{Report, bail};
 use system_runtime_spec::HealthEvaluationOptions;
-use system_runtime_spec::types::health::{
-    Answer, HealthContext, HealthNodeResult, HealthProblem, HealthReport,
-};
+use system_runtime_spec::types::health::{Answer, HealthNodeResult, HealthProblem, HealthReport};
 
+use super::duration::parse_duration;
 use super::output::{print, print_diagnostics, print_json, table};
-use super::{CliError, Options, Outcome, discover};
+use super::{CliError, Options, Outcome, current_health_context, discover};
 
 #[derive(Args)]
 pub struct HealthArgs {
-    /// Boot grace period for nodes that omit it, in milliseconds.
-    #[arg(long, global = true, value_name = "MS")]
-    default_boot_grace_ms: Option<u64>,
+    /// Boot grace period for nodes that omit it, for example 30s. Use 0s to disable the default.
+    #[arg(long, global = true, value_name = "DURATION", value_parser = parse_duration)]
+    default_boot_grace: Option<u64>,
     #[command(subcommand)]
     command: Command,
 }
@@ -42,12 +41,11 @@ enum Command {
 /// Run a `health` command on the records below the root directory.
 #[tracing::instrument(level = "debug", skip_all, fields(root = %options.root.display()))]
 pub fn run(args: HealthArgs, options: &Options) -> Result<Outcome, Report<CliError>> {
-    let context =
-        HealthContext::current().whatever("failed to read the boot ID and boot-time clock")?;
+    let context = current_health_context()?;
     let report = discover(&options.root)?.evaluate_health_with_options(
         &context,
         HealthEvaluationOptions {
-            default_boot_grace_ms: args.default_boot_grace_ms,
+            default_boot_grace_ms: args.default_boot_grace,
         },
     );
     match args.command {

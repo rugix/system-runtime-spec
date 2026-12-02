@@ -2,8 +2,8 @@
 
 `system-runtime-spec` implements the
 [System Runtime Specification](https://github.com/rugix/system-runtime-spec/blob/main/SPEC.md)
-in Rust: it discovers records on Linux, checks the compatibility of compositions and updates,
-evaluates health, and sends records to other systems as snapshots.
+in Rust. It discovers records and publishes health evidence on Linux, checks the compatibility of
+compositions and updates, evaluates health, and sends records to other systems as snapshots.
 
 ## Installation
 
@@ -47,6 +47,43 @@ answers `Unknown`. Pass
 `HealthEvaluationOptions { default_boot_grace_ms: Some(30_000) }` to
 `Records::evaluate_health_with_options` to give nodes that omit `bootGraceMs` 30 seconds from
 boot. A node can set `bootGraceMs` to zero to disable its grace period.
+
+## Publish Health Evidence
+
+An observed health node takes its answers from a status record. Capture a `HealthContext`
+when checking the node so the record can carry the boot ID and boot-time timestamp of the check.
+For example, if a telemetry service has declared the observed node `app.telemetry`, this
+function publishes a status record for a queue backlog.
+
+```rust
+use std::io;
+use std::path::Path;
+
+use system_runtime_spec::publish::publish_status;
+use system_runtime_spec::types::health::{Answer, HealthContext, HealthStatus};
+
+fn report_queue_backlog(root: &Path) -> io::Result<()> {
+    let observation = HealthContext::current()?;
+    let status = HealthStatus::new(
+        "app.telemetry".into(),
+        Answer::Yes,
+        Answer::No,
+        observation.boot_id,
+        observation.now_ms,
+        60_000,
+    )
+    .with_message(Some("queue backlog".into()));
+    publish_status(root, None, &status)
+}
+```
+
+Use `publish::publish_metric` the same way with a `MetricSample` for a defined metric.
+Pass `None` to use the standard directory or `Some("/run/my-service/status")` to specify an
+absolute path in the target system, resolved below the root. Both Linux functions validate the
+record and atomically replace the file they write for the ID in that directory. A record for
+the same ID in another file remains. Add custom directories to a
+[directory configuration](https://github.com/rugix/system-runtime-spec/blob/main/SPEC.md#104-directory-configurations)
+so readers discover them.
 
 ## Add Records in Code
 

@@ -1,13 +1,14 @@
 //! Command-line tool for the [System Runtime Specification](https://github.com/rugix/system-runtime-spec).
 //!
-//! The tool reads the records of a Linux system below a root directory, `/` by default:
+//! The tool reads and publishes records below a Linux system root, `/` by default:
 //!
 //! - `system-runtime components` lists the component declarations and checks their
 //!   compatibility, also for the composition that an update would produce.
 //! - `system-runtime health` shows the evaluated health of the system and answers whether a
 //!   node is healthy or usable.
+//! - `system-runtime status publish` and `system-runtime metric publish` publish health evidence.
 //!
-//! With `--json`, the commands print the reports that the specification's schemas define.
+//! With `--json`, commands that read records print the reports that the specification's schemas define.
 //! The exit code reports the result of a check, see `cli::Outcome`.
 
 use std::process::ExitCode;
