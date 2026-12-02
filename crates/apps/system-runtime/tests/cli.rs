@@ -130,10 +130,41 @@ fn health_check_exit_codes() {
             .status
             .code()
     };
-    assert_eq!(code(&["app", "--usable"]), Some(0));
+    let usable = system.run(&["health", "check", "app", "--usable"]);
+    assert_eq!(usable.status.code(), Some(0));
+    assert_eq!(usable.stdout, b"yes\n");
     assert_eq!(code(&["app"]), Some(1));
     assert_eq!(code(&["db"]), Some(2));
     assert_eq!(code(&["missing"]), Some(3));
+}
+
+/// Prints issues for no and unknown answers in text and returns the node result in JSON.
+#[test]
+fn health_check_issues() {
+    let system = System::new();
+    system.write(
+        "usr/lib/system-runtime/health/nodes/apps.json",
+        r#"{"id":"apps","rule":{"type":"Aggregate","inputs":[{"node":"undeclared"}]}}"#,
+    );
+    let app = system.run(&["health", "check", "apps"]);
+    assert_eq!(app.status.code(), Some(1));
+    assert_eq!(
+        String::from_utf8(app.stdout).unwrap(),
+        "no\n- degraded app: queue backlog\n- unknown db (missing)\n- unknown undeclared (missing)\n"
+    );
+
+    let db = system.run(&["health", "check", "db", "--usable"]);
+    assert_eq!(db.status.code(), Some(2));
+    assert_eq!(
+        String::from_utf8(db.stdout).unwrap(),
+        "unknown\n- unknown db (missing)\n"
+    );
+
+    let json = system.run(&["health", "check", "apps", "--json"]);
+    assert_eq!(json.status.code(), Some(1));
+    let result: HealthNodeResult = decode(&json);
+    assert_eq!(result.id.as_str(), "apps");
+    assert_eq!(result.inputs.len(), 3);
 }
 
 /// Shows the health tree as text, and the results of one subtree as JSON.

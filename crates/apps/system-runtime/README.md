@@ -80,6 +80,22 @@ unknown  unknown  └── app.db (missing)
 `system-runtime health check <node>` prints whether a node is healthy, or with `--usable`
 whether it is usable, and reports the answer through its exit code.
 
+For a `no` or `unknown` answer, the text output also lists any issues in the checked node and
+its inputs. These can be non-healthy checks, aggregates with their own problems such as cycles,
+or missing inputs. Each line shows the state and includes the problem and the first line of the
+message when available. For example, checking the aggregate from the previous example shows
+that the telemetry app is degraded and the database has yet to report.
+
+```console
+$ system-runtime health check rugix.apps
+no
+- degraded app.telemetry: queue backlog
+- unknown app.db (missing)
+```
+
+Scripts can use the exit code for the answer or `--json` for the checked node's structured
+result.
+
 Pass `--default-boot-grace <duration>` to `system-runtime health` to set the boot grace
 period for nodes that read a status record or metric sample and omit `bootGraceMs`.
 For example, with `system-runtime health --default-boot-grace 30s show`, a node's missing

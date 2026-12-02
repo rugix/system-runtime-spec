@@ -32,6 +32,7 @@ mod compatibility;
 #[cfg(target_os = "linux")]
 mod discovery;
 mod evaluation;
+mod health_graph;
 #[cfg(target_os = "linux")]
 pub mod publish;
 mod records;
@@ -41,6 +42,7 @@ pub mod types;
 
 pub use clock::Evidence;
 pub use evaluation::HealthEvaluationOptions;
+pub use health_graph::{HealthInputs, HealthIssue, HealthState};
 pub use records::{RecordModel, Records, SPEC_VERSION};
 pub use snapshot::{Parts, Snapshot, SnapshotError};
 
