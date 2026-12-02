@@ -66,7 +66,8 @@ for (const example of cases.candidates) {
 
 for (const example of cases.health) {
   test(`health: ${example.name}`, () => {
-    assert.deepEqual(brief(records(example.records).evaluateHealth(example.context)), example.report);
+    const report = records(example.records).evaluateHealth(example.context, { defaultBootGraceMs: example.defaultBootGraceMs });
+    assert.deepEqual(brief(report), example.report);
   });
 }
 

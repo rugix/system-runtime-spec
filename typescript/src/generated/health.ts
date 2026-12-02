@@ -62,12 +62,15 @@ export const HealthRule = {
                                             * Upper limit for the age of status records, in milliseconds; must be positive.
                                             */
                                                         "maxAgeMs"?: __sidex_types.builtins.U64, /**
+                                            * Time after boot to wait for evidence, in milliseconds. Zero disables the grace period.
+                                            */
+                                                        "bootGraceMs"?: __sidex_types.builtins.U64, /**
                                             * Tag that status records need to carry to be fresh.
                                             */
                                                         "expectedTag"?: __sidex_types.builtins.String };
 
 export const ObservationRule = {
-    ...__sidex_types.checker<ObservationRule>((): __sidex_types.Check => __sidex_types.record([["maxAgeMs", __sidex_types.builtin("u64"), true], ["expectedTag", __sidex_types.builtin("string"), true]], [])),
+    ...__sidex_types.checker<ObservationRule>((): __sidex_types.Check => __sidex_types.record([["maxAgeMs", __sidex_types.builtin("u64"), true], ["bootGraceMs", __sidex_types.builtin("u64"), true], ["expectedTag", __sidex_types.builtin("string"), true]], [])),
 };
 /**
  * Ranges that a metric sample is compared with.
@@ -87,10 +90,13 @@ export const ObservationRule = {
                                                         "usable": __schema_metric.MetricRange, /**
                                             * Upper limit for the age of samples, in milliseconds; must be positive.
                                             */
-                                                        "maxAgeMs"?: __sidex_types.builtins.U64 };
+                                                        "maxAgeMs"?: __sidex_types.builtins.U64, /**
+                                            * Time after boot to wait for evidence, in milliseconds. Zero disables the grace period.
+                                            */
+                                                        "bootGraceMs"?: __sidex_types.builtins.U64 };
 
 export const ThresholdRule = {
-    ...__sidex_types.checker<ThresholdRule>((): __sidex_types.Check => __sidex_types.record([["metric", __sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_metric.MetricId), false], ["unit", __sidex_types.builtin("string"), true], ["healthy", __sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_metric.MetricRange), false], ["usable", __sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_metric.MetricRange), false], ["maxAgeMs", __sidex_types.builtin("u64"), true]], [])),
+    ...__sidex_types.checker<ThresholdRule>((): __sidex_types.Check => __sidex_types.record([["metric", __sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_metric.MetricId), false], ["unit", __sidex_types.builtin("string"), true], ["healthy", __sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_metric.MetricRange), false], ["usable", __sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_metric.MetricRange), false], ["maxAgeMs", __sidex_types.builtin("u64"), true], ["bootGraceMs", __sidex_types.builtin("u64"), true]], [])),
 };
 /**
  * Inputs of an aggregate node and the counts they need to meet.
@@ -198,10 +204,10 @@ export const Answer = {
 /**
  * Problem that keeps a node's evidence or rule from determining its answers.
  */
- export type HealthProblem = ("Missing" | "OtherBoot" | "OwnerMismatch" | "TagMismatch" | "Future" | "Expired" | "Conflict" | "Cycle" | "Unsupported");
+ export type HealthProblem = ("Missing" | "OtherBoot" | "OwnerMismatch" | "TagMismatch" | "Future" | "Expired" | "Conflict" | "Cycle" | "Unsupported" | "Pending");
 
 export const HealthProblem = {
-    ...__sidex_types.checker<HealthProblem>((): __sidex_types.Check => __sidex_types.variant("external", "tag", [["Missing", null, null], ["OtherBoot", null, null], ["OwnerMismatch", null, null], ["TagMismatch", null, null], ["Future", null, null], ["Expired", null, null], ["Conflict", null, null], ["Cycle", null, null], ["Unsupported", null, null]])),
+    ...__sidex_types.checker<HealthProblem>((): __sidex_types.Check => __sidex_types.variant("external", "tag", [["Missing", null, null], ["OtherBoot", null, null], ["OwnerMismatch", null, null], ["TagMismatch", null, null], ["Future", null, null], ["Expired", null, null], ["Conflict", null, null], ["Cycle", null, null], ["Unsupported", null, null], ["Pending", null, null]])),
 };
 /**
  * Boot and time in which evidence is evaluated.

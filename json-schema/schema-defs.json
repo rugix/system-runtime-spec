@@ -638,7 +638,8 @@
       "Expired",
       "Conflict",
       "Cycle",
-      "Unsupported"
+      "Unsupported",
+      "Pending"
     ],
     "description": "Problem that keeps a node's evidence or rule from determining its answers."
   },
@@ -683,6 +684,15 @@
             "minimum": 0,
             "pattern": "^[0-9]+$"
           },
+          "bootGraceMs": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint64",
+            "minimum": 0,
+            "pattern": "^[0-9]+$"
+          },
           "expectedTag": {
             "type": "string"
           }
@@ -710,6 +720,15 @@
             "$ref": "#/components/schemas/system_runtime.metric.MetricRange"
           },
           "maxAgeMs": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint64",
+            "minimum": 0,
+            "pattern": "^[0-9]+$"
+          },
+          "bootGraceMs": {
             "type": [
               "integer",
               "string"
@@ -845,6 +864,15 @@
         "minimum": 0,
         "pattern": "^[0-9]+$"
       },
+      "bootGraceMs": {
+        "type": [
+          "integer",
+          "string"
+        ],
+        "format": "uint64",
+        "minimum": 0,
+        "pattern": "^[0-9]+$"
+      },
       "expectedTag": {
         "type": "string"
       }
@@ -869,6 +897,15 @@
         "$ref": "#/components/schemas/system_runtime.metric.MetricRange"
       },
       "maxAgeMs": {
+        "type": [
+          "integer",
+          "string"
+        ],
+        "format": "uint64",
+        "minimum": 0,
+        "pattern": "^[0-9]+$"
+      },
+      "bootGraceMs": {
         "type": [
           "integer",
           "string"

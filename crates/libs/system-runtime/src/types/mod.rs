@@ -3168,12 +3168,14 @@ pub mod health {
     pub struct ObservationRule {
         #[doc = "Upper limit for the age of status records, in milliseconds; must be positive.\n"]
         pub max_age_ms: ::std::option::Option<u64>,
+        #[doc = "Time after boot to wait for evidence, in milliseconds. Zero disables the grace period.\n"]
+        pub boot_grace_ms: ::std::option::Option<u64>,
         #[doc = "Tag that status records need to carry to be fresh.\n"]
         pub expected_tag: ::std::option::Option<::std::string::String>,
     }
     #[automatically_derived]
     impl ::sidex::Shaped for ObservationRule {
-        const SHAPE : & 'static :: sidex :: Shape = & :: sidex :: Shape :: new ("::system_runtime::health::ObservationRule" , :: sidex :: shape :: ShapeKind :: Record (:: sidex :: shape :: RecordShape :: new (& [:: sidex :: shape :: FieldShape :: new ("max_age_ms" , :: sidex :: shape :: shape_of :: < u64 > ,) . with_docs ("Upper limit for the age of status records, in milliseconds; must be positive.\n") . optional () . json_name ("maxAgeMs") , :: sidex :: shape :: FieldShape :: new ("expected_tag" , :: sidex :: shape :: shape_of :: < :: std :: string :: String > ,) . with_docs ("Tag that status records need to carry to be fresh.\n") . optional () . json_name ("expectedTag")]))) . with_docs ("Constraints on the status records of an observed node.\n") ;
+        const SHAPE : & 'static :: sidex :: Shape = & :: sidex :: Shape :: new ("::system_runtime::health::ObservationRule" , :: sidex :: shape :: ShapeKind :: Record (:: sidex :: shape :: RecordShape :: new (& [:: sidex :: shape :: FieldShape :: new ("max_age_ms" , :: sidex :: shape :: shape_of :: < u64 > ,) . with_docs ("Upper limit for the age of status records, in milliseconds; must be positive.\n") . optional () . json_name ("maxAgeMs") , :: sidex :: shape :: FieldShape :: new ("boot_grace_ms" , :: sidex :: shape :: shape_of :: < u64 > ,) . with_docs ("Time after boot to wait for evidence, in milliseconds. Zero disables the grace period.\n") . optional () . json_name ("bootGraceMs") , :: sidex :: shape :: FieldShape :: new ("expected_tag" , :: sidex :: shape :: shape_of :: < :: std :: string :: String > ,) . with_docs ("Tag that status records need to carry to be fresh.\n") . optional () . json_name ("expectedTag")]))) . with_docs ("Constraints on the status records of an observed node.\n") ;
     }
     #[automatically_derived]
     impl ::sidex::Encode for ObservationRule {
@@ -3194,6 +3196,10 @@ pub mod health {
                     .as_ref()
                     .map(|value| ::sidex::Encode::encode(value)),
                 1usize => self
+                    .boot_grace_ms
+                    .as_ref()
+                    .map(|value| ::sidex::Encode::encode(value)),
+                2usize => self
                     .expected_tag
                     .as_ref()
                     .map(|value| ::sidex::Encode::encode(value)),
@@ -3208,7 +3214,8 @@ pub mod health {
             decoder: &mut dyn ::sidex::Decoder,
         ) -> ::std::result::Result<Self, ::sidex::DecodeError> {
             let mut __field_0 = ::std::option::Option::<u64>::None;
-            let mut __field_1 = ::std::option::Option::<::std::string::String>::None;
+            let mut __field_1 = ::std::option::Option::<u64>::None;
+            let mut __field_2 = ::std::option::Option::<::std::string::String>::None;
             decoder.record(<Self as ::sidex::Shaped>::SHAPE, &mut |index, decoder| {
                 match index {
                     0usize => {
@@ -3216,7 +3223,11 @@ pub mod health {
                             ::std::option::Option::Some(<u64 as ::sidex::Decode>::decode(decoder)?)
                     }
                     1usize => {
-                        __field_1 = ::std::option::Option::Some(
+                        __field_1 =
+                            ::std::option::Option::Some(<u64 as ::sidex::Decode>::decode(decoder)?)
+                    }
+                    2usize => {
+                        __field_2 = ::std::option::Option::Some(
                             <::std::string::String as ::sidex::Decode>::decode(decoder)?,
                         )
                     }
@@ -3226,7 +3237,8 @@ pub mod health {
             })?;
             ::std::result::Result::Ok(Self {
                 max_age_ms: __field_0,
-                expected_tag: __field_1,
+                boot_grace_ms: __field_1,
+                expected_tag: __field_2,
             })
         }
     }
@@ -3252,6 +3264,7 @@ pub mod health {
         pub fn new() -> Self {
             Self {
                 max_age_ms: ::std::default::Default::default(),
+                boot_grace_ms: ::std::default::Default::default(),
                 expected_tag: ::std::default::Default::default(),
             }
         }
@@ -3263,6 +3276,19 @@ pub mod health {
         #[doc = "Sets the value of `max_age_ms`."]
         pub fn with_max_age_ms(mut self, max_age_ms: ::std::option::Option<u64>) -> Self {
             self.max_age_ms = max_age_ms;
+            self
+        }
+        #[doc = "Sets the value of `boot_grace_ms`."]
+        pub fn set_boot_grace_ms(
+            &mut self,
+            boot_grace_ms: ::std::option::Option<u64>,
+        ) -> &mut Self {
+            self.boot_grace_ms = boot_grace_ms;
+            self
+        }
+        #[doc = "Sets the value of `boot_grace_ms`."]
+        pub fn with_boot_grace_ms(mut self, boot_grace_ms: ::std::option::Option<u64>) -> Self {
+            self.boot_grace_ms = boot_grace_ms;
             self
         }
         #[doc = "Sets the value of `expected_tag`."]
@@ -3300,44 +3326,12 @@ pub mod health {
         pub usable: super::metric::MetricRange,
         #[doc = "Upper limit for the age of samples, in milliseconds; must be positive.\n"]
         pub max_age_ms: ::std::option::Option<u64>,
+        #[doc = "Time after boot to wait for evidence, in milliseconds. Zero disables the grace period.\n"]
+        pub boot_grace_ms: ::std::option::Option<u64>,
     }
     #[automatically_derived]
     impl ::sidex::Shaped for ThresholdRule {
-        const SHAPE: &'static ::sidex::Shape = &::sidex::Shape::new(
-            "::system_runtime::health::ThresholdRule",
-            ::sidex::shape::ShapeKind::Record(::sidex::shape::RecordShape::new(&[
-                ::sidex::shape::FieldShape::new(
-                    "metric",
-                    ::sidex::shape::shape_of::<super::metric::MetricId>,
-                )
-                .with_docs("ID of the metric.\n"),
-                ::sidex::shape::FieldShape::new(
-                    "unit",
-                    ::sidex::shape::shape_of::<::std::string::String>,
-                )
-                .with_docs("Unit that the ranges assume, as a UCUM code.\n")
-                .optional(),
-                ::sidex::shape::FieldShape::new(
-                    "healthy",
-                    ::sidex::shape::shape_of::<super::metric::MetricRange>,
-                )
-                .with_docs(
-                    "Range in which the desired criteria are met; a subset of the usable range.\n",
-                ),
-                ::sidex::shape::FieldShape::new(
-                    "usable",
-                    ::sidex::shape::shape_of::<super::metric::MetricRange>,
-                )
-                .with_docs("Range in which the minimum criteria are met.\n"),
-                ::sidex::shape::FieldShape::new("max_age_ms", ::sidex::shape::shape_of::<u64>)
-                    .with_docs(
-                        "Upper limit for the age of samples, in milliseconds; must be positive.\n",
-                    )
-                    .optional()
-                    .json_name("maxAgeMs"),
-            ])),
-        )
-        .with_docs("Ranges that a metric sample is compared with.\n");
+        const SHAPE : & 'static :: sidex :: Shape = & :: sidex :: Shape :: new ("::system_runtime::health::ThresholdRule" , :: sidex :: shape :: ShapeKind :: Record (:: sidex :: shape :: RecordShape :: new (& [:: sidex :: shape :: FieldShape :: new ("metric" , :: sidex :: shape :: shape_of :: < super :: metric :: MetricId > ,) . with_docs ("ID of the metric.\n") , :: sidex :: shape :: FieldShape :: new ("unit" , :: sidex :: shape :: shape_of :: < :: std :: string :: String > ,) . with_docs ("Unit that the ranges assume, as a UCUM code.\n") . optional () , :: sidex :: shape :: FieldShape :: new ("healthy" , :: sidex :: shape :: shape_of :: < super :: metric :: MetricRange > ,) . with_docs ("Range in which the desired criteria are met; a subset of the usable range.\n") , :: sidex :: shape :: FieldShape :: new ("usable" , :: sidex :: shape :: shape_of :: < super :: metric :: MetricRange > ,) . with_docs ("Range in which the minimum criteria are met.\n") , :: sidex :: shape :: FieldShape :: new ("max_age_ms" , :: sidex :: shape :: shape_of :: < u64 > ,) . with_docs ("Upper limit for the age of samples, in milliseconds; must be positive.\n") . optional () . json_name ("maxAgeMs") , :: sidex :: shape :: FieldShape :: new ("boot_grace_ms" , :: sidex :: shape :: shape_of :: < u64 > ,) . with_docs ("Time after boot to wait for evidence, in milliseconds. Zero disables the grace period.\n") . optional () . json_name ("bootGraceMs")]))) . with_docs ("Ranges that a metric sample is compared with.\n") ;
     }
     #[automatically_derived]
     impl ::sidex::Encode for ThresholdRule {
@@ -3364,6 +3358,10 @@ pub mod health {
                     .max_age_ms
                     .as_ref()
                     .map(|value| ::sidex::Encode::encode(value)),
+                5usize => self
+                    .boot_grace_ms
+                    .as_ref()
+                    .map(|value| ::sidex::Encode::encode(value)),
                 _ => ::std::option::Option::None,
             }
         }
@@ -3379,6 +3377,7 @@ pub mod health {
             let mut __field_2 = ::std::option::Option::<super::metric::MetricRange>::None;
             let mut __field_3 = ::std::option::Option::<super::metric::MetricRange>::None;
             let mut __field_4 = ::std::option::Option::<u64>::None;
+            let mut __field_5 = ::std::option::Option::<u64>::None;
             decoder.record(<Self as ::sidex::Shaped>::SHAPE, &mut |index, decoder| {
                 match index {
                     0usize => {
@@ -3405,6 +3404,10 @@ pub mod health {
                         __field_4 =
                             ::std::option::Option::Some(<u64 as ::sidex::Decode>::decode(decoder)?)
                     }
+                    5usize => {
+                        __field_5 =
+                            ::std::option::Option::Some(<u64 as ::sidex::Decode>::decode(decoder)?)
+                    }
                     _ => {}
                 }
                 ::std::result::Result::Ok(())
@@ -3418,6 +3421,7 @@ pub mod health {
                 usable: __field_3
                     .ok_or_else(|| ::sidex::DecodeError::new("missing field `usable`"))?,
                 max_age_ms: __field_4,
+                boot_grace_ms: __field_5,
             })
         }
     }
@@ -3451,6 +3455,7 @@ pub mod health {
                 usable: usable,
                 unit: ::std::default::Default::default(),
                 max_age_ms: ::std::default::Default::default(),
+                boot_grace_ms: ::std::default::Default::default(),
             }
         }
         #[doc = "Sets the value of `metric`."]
@@ -3504,6 +3509,19 @@ pub mod health {
         #[doc = "Sets the value of `max_age_ms`."]
         pub fn with_max_age_ms(mut self, max_age_ms: ::std::option::Option<u64>) -> Self {
             self.max_age_ms = max_age_ms;
+            self
+        }
+        #[doc = "Sets the value of `boot_grace_ms`."]
+        pub fn set_boot_grace_ms(
+            &mut self,
+            boot_grace_ms: ::std::option::Option<u64>,
+        ) -> &mut Self {
+            self.boot_grace_ms = boot_grace_ms;
+            self
+        }
+        #[doc = "Sets the value of `boot_grace_ms`."]
+        pub fn with_boot_grace_ms(mut self, boot_grace_ms: ::std::option::Option<u64>) -> Self {
+            self.boot_grace_ms = boot_grace_ms;
             self
         }
     }
@@ -4445,57 +4463,12 @@ pub mod health {
         Cycle,
         #[doc = "A rule type, answer, or input mode is unknown to the evaluator.\n"]
         Unsupported,
+        #[doc = "Evidence is missing or belongs to another boot during the node's boot grace period.\n"]
+        Pending,
     }
     #[automatically_derived]
     impl ::sidex::Shaped for HealthProblem {
-        const SHAPE: &'static ::sidex::Shape = &::sidex::Shape::new(
-            "::system_runtime::health::HealthProblem",
-            ::sidex::shape::ShapeKind::Variant(
-                ::sidex::shape::VariantShape::new(&[
-                    ::sidex::shape::CaseShape::new("Missing", ::std::option::Option::None)
-                        .with_docs("The evidence or the metric definition does not exist.\n"),
-                    ::sidex::shape::CaseShape::new("OtherBoot", ::std::option::Option::None)
-                        .with_docs("The evidence belongs to another boot.\n"),
-                    ::sidex::shape::CaseShape::new("OwnerMismatch", ::std::option::Option::None)
-                        .with_docs("The owner of the evidence differs.\n"),
-                    ::sidex::shape::CaseShape::new("TagMismatch", ::std::option::Option::None)
-                        .with_docs("The tag of the evidence differs.\n"),
-                    ::sidex::shape::CaseShape::new("Future", ::std::option::Option::None)
-                        .with_docs("The evidence was observed after the current time.\n"),
-                    ::sidex::shape::CaseShape::new("Expired", ::std::option::Option::None)
-                        .with_docs("The evidence is too old.\n"),
-                    ::sidex::shape::CaseShape::new("Conflict", ::std::option::Option::None)
-                        .with_docs("Records contradict each other.\n"),
-                    ::sidex::shape::CaseShape::new("Cycle", ::std::option::Option::None)
-                        .with_docs("The node is on a cycle.\n"),
-                    ::sidex::shape::CaseShape::new("Unsupported", ::std::option::Option::None)
-                        .with_docs(
-                            "A rule type, answer, or input mode is unknown to the evaluator.\n",
-                        ),
-                ])
-                .json_tagging(::sidex::formats::json::Tagging::External),
-            ),
-        )
-        .with_docs("Problem that keeps a node's evidence or rule from determining its answers.\n")
-        .with_attrs(&[
-            ::sidex::shape::Attr::List {
-                path: "json",
-                args: &[::sidex::shape::Attr::Assign {
-                    path: "tagged",
-                    value: ::sidex::shape::AttrValue::Path("externally"),
-                }],
-            },
-            ::sidex::shape::Attr::List {
-                path: "rust",
-                args: &[::sidex::shape::Attr::List {
-                    path: "derive",
-                    args: &[
-                        ::sidex::shape::Attr::Path("Copy"),
-                        ::sidex::shape::Attr::Path("Eq"),
-                    ],
-                }],
-            },
-        ]);
+        const SHAPE : & 'static :: sidex :: Shape = & :: sidex :: Shape :: new ("::system_runtime::health::HealthProblem" , :: sidex :: shape :: ShapeKind :: Variant (:: sidex :: shape :: VariantShape :: new (& [:: sidex :: shape :: CaseShape :: new ("Missing" , :: std :: option :: Option :: None) . with_docs ("The evidence or the metric definition does not exist.\n") , :: sidex :: shape :: CaseShape :: new ("OtherBoot" , :: std :: option :: Option :: None) . with_docs ("The evidence belongs to another boot.\n") , :: sidex :: shape :: CaseShape :: new ("OwnerMismatch" , :: std :: option :: Option :: None) . with_docs ("The owner of the evidence differs.\n") , :: sidex :: shape :: CaseShape :: new ("TagMismatch" , :: std :: option :: Option :: None) . with_docs ("The tag of the evidence differs.\n") , :: sidex :: shape :: CaseShape :: new ("Future" , :: std :: option :: Option :: None) . with_docs ("The evidence was observed after the current time.\n") , :: sidex :: shape :: CaseShape :: new ("Expired" , :: std :: option :: Option :: None) . with_docs ("The evidence is too old.\n") , :: sidex :: shape :: CaseShape :: new ("Conflict" , :: std :: option :: Option :: None) . with_docs ("Records contradict each other.\n") , :: sidex :: shape :: CaseShape :: new ("Cycle" , :: std :: option :: Option :: None) . with_docs ("The node is on a cycle.\n") , :: sidex :: shape :: CaseShape :: new ("Unsupported" , :: std :: option :: Option :: None) . with_docs ("A rule type, answer, or input mode is unknown to the evaluator.\n") , :: sidex :: shape :: CaseShape :: new ("Pending" , :: std :: option :: Option :: None) . with_docs ("Evidence is missing or belongs to another boot during the node's boot grace period.\n")]) . json_tagging (:: sidex :: formats :: json :: Tagging :: External))) . with_docs ("Problem that keeps a node's evidence or rule from determining its answers.\n") . with_attrs (& [:: sidex :: shape :: Attr :: List { path : "json" , args : & [:: sidex :: shape :: Attr :: Assign { path : "tagged" , value : :: sidex :: shape :: AttrValue :: Path ("externally") }] } , :: sidex :: shape :: Attr :: List { path : "rust" , args : & [:: sidex :: shape :: Attr :: List { path : "derive" , args : & [:: sidex :: shape :: Attr :: Path ("Copy") , :: sidex :: shape :: Attr :: Path ("Eq")] }] }]) ;
     }
     #[automatically_derived]
     impl ::sidex::Encode for HealthProblem {
@@ -4520,6 +4493,7 @@ pub mod health {
                 Self::Conflict => 6usize,
                 Self::Cycle => 7usize,
                 Self::Unsupported => 8usize,
+                Self::Pending => 9usize,
             }
         }
         fn payload(&self) -> ::std::option::Option<::sidex::View<'_>> {
@@ -4533,6 +4507,7 @@ pub mod health {
                 Self::Conflict => ::std::option::Option::None,
                 Self::Cycle => ::std::option::Option::None,
                 Self::Unsupported => ::std::option::Option::None,
+                Self::Pending => ::std::option::Option::None,
             }
         }
     }
@@ -4554,6 +4529,7 @@ pub mod health {
                     6usize => Self::Conflict,
                     7usize => Self::Cycle,
                     8usize => Self::Unsupported,
+                    9usize => Self::Pending,
                     _ => {
                         return ::std::result::Result::Err(::sidex::DecodeError::new(
                             "unknown case",

@@ -37,6 +37,7 @@ mod snapshot;
 pub mod types;
 
 pub use clock::Evidence;
+pub use evaluation::HealthEvaluationOptions;
 pub use records::{RecordModel, Records, SPEC_VERSION};
 pub use snapshot::{Parts, Snapshot, SnapshotError};
 

@@ -41,6 +41,13 @@ record are skipped and reported as diagnostics. Reports take the diagnostics of 
 account: an error about component declarations makes a composition inconsistent, and a decision
 should not rely on a health report with errors about health nodes or directory configurations.
 
+Nodes that read a status record or metric sample can set `bootGraceMs`. During this period
+after boot, an absent record or one from another boot yields the problem `Pending`, with both
+answers `Unknown`. Pass
+`HealthEvaluationOptions { default_boot_grace_ms: Some(30_000) }` to
+`Records::evaluate_health_with_options` to give nodes that omit `bootGraceMs` 30 seconds from
+boot. A node can set `bootGraceMs` to zero to disable its grace period.
+
 ## Add Records in Code
 
 `push` adds a record given as a model, and `push_json` one given as JSON, such as a record

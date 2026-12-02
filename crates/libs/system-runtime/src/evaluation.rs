@@ -1,3 +1,5 @@
+//! Health evaluation in a boot context, with boot grace periods for evidence.
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::Records;
@@ -22,15 +24,32 @@ impl HealthContext {
     }
 }
 
+/// Settings for health evaluation.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct HealthEvaluationOptions {
+    /// Boot grace period for nodes that omit it, in milliseconds.
+    /// A value of zero or `None` provides no grace period by default.
+    pub default_boot_grace_ms: Option<u64>,
+}
+
 impl Records {
     /// Evaluate the health records in a health context.
     ///
     /// The report contains one result per node ID, in the order of the node definitions, and
     /// the diagnostics about health records and directory configurations, including those
     /// that evaluation adds.
-    #[tracing::instrument(level = "debug", skip_all)]
     pub fn evaluate_health(&self, context: &HealthContext) -> HealthReport {
-        Evaluation::new(self, context).report()
+        self.evaluate_health_with_options(context, HealthEvaluationOptions::default())
+    }
+
+    /// Evaluate health with the given options.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub fn evaluate_health_with_options(
+        &self,
+        context: &HealthContext,
+        options: HealthEvaluationOptions,
+    ) -> HealthReport {
+        Evaluation::new(self, context, options).report()
     }
 }
 
@@ -97,6 +116,7 @@ struct Evidence<'a> {
 
 struct Evaluation<'a> {
     context: &'a HealthContext,
+    options: HealthEvaluationOptions,
     diagnostics: Vec<Diagnostic>,
     reported: BTreeSet<String>,
     order: Vec<String>,
@@ -112,7 +132,11 @@ struct Evaluation<'a> {
 }
 
 impl<'a> Evaluation<'a> {
-    fn new(records: &Records, context: &'a HealthContext) -> Self {
+    fn new(
+        records: &Records,
+        context: &'a HealthContext,
+        options: HealthEvaluationOptions,
+    ) -> Self {
         let diagnostics = records.diagnostics_about(&[
             DiagnosticKind::HealthNode,
             DiagnosticKind::HealthStatus,
@@ -130,6 +154,7 @@ impl<'a> Evaluation<'a> {
         let groups = group(nodes, |node| &node.id.0);
         let mut evaluation = Self {
             context,
+            options,
             diagnostics,
             reported: BTreeSet::new(),
             order,
@@ -365,14 +390,7 @@ impl<'a> Evaluation<'a> {
             result.problem = Some(HealthProblem::Unsupported);
         } else {
             match rule {
-                None => self.observe(
-                    &mut result,
-                    id,
-                    &ObservationRule {
-                        max_age_ms: None,
-                        expected_tag: None,
-                    },
-                ),
+                None => self.observe(&mut result, id, &ObservationRule::default()),
                 Some(HealthRule::Observed(rule)) => self.observe(&mut result, id, &rule),
                 Some(HealthRule::Threshold(rule)) => self.threshold(&mut result, id, &rule),
                 Some(HealthRule::Aggregate(rule)) => self.aggregate(&mut result, id, &rule),
@@ -382,6 +400,21 @@ impl<'a> Evaluation<'a> {
         result
     }
 
+    fn absent_evidence_problem(
+        &self,
+        problem: HealthProblem,
+        grace_ms: Option<u64>,
+    ) -> HealthProblem {
+        let grace_ms = grace_ms
+            .or(self.options.default_boot_grace_ms)
+            .unwrap_or_default();
+        if self.context.now_ms < grace_ms {
+            HealthProblem::Pending
+        } else {
+            problem
+        }
+    }
+
     /// Return why evidence is not fresh, or None if it is fresh.
     fn freshness_problem(
         &self,
@@ -389,9 +422,10 @@ impl<'a> Evaluation<'a> {
         owner: Option<&str>,
         tag: Option<&str>,
         max_ages: &[Option<u64>],
+        boot_grace_ms: Option<u64>,
     ) -> Option<HealthProblem> {
         if evidence.boot_id != self.context.boot_id {
-            return Some(HealthProblem::OtherBoot);
+            return Some(self.absent_evidence_problem(HealthProblem::OtherBoot, boot_grace_ms));
         }
         if owner.is_some_and(|owner| evidence.owner != Some(owner)) {
             return Some(HealthProblem::OwnerMismatch);
@@ -424,7 +458,8 @@ impl<'a> Evaluation<'a> {
             return;
         }
         let Some(status) = self.statuses.get(id).and_then(|statuses| statuses.first()) else {
-            result.problem = Some(HealthProblem::Missing);
+            result.problem =
+                Some(self.absent_evidence_problem(HealthProblem::Missing, rule.boot_grace_ms));
             return;
         };
         let owner = self.nodes[id].value.owner.as_deref();
@@ -441,6 +476,7 @@ impl<'a> Evaluation<'a> {
             owner,
             rule.expected_tag.as_deref(),
             &[rule.max_age_ms],
+            rule.boot_grace_ms,
         ) {
             result.problem = Some(problem);
             return;
@@ -498,7 +534,8 @@ impl<'a> Evaluation<'a> {
             .get(&metric)
             .and_then(|samples| samples.first())
         else {
-            result.problem = Some(HealthProblem::Missing);
+            result.problem =
+                Some(self.absent_evidence_problem(HealthProblem::Missing, rule.boot_grace_ms));
             return;
         };
         let record = &sample.value;
@@ -514,6 +551,7 @@ impl<'a> Evaluation<'a> {
             definition.owner.as_deref(),
             definition.expected_tag.as_deref(),
             &[definition.max_age_ms, rule.max_age_ms],
+            rule.boot_grace_ms,
         ) {
             result.problem = Some(problem);
             return;

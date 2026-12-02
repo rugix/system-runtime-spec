@@ -129,12 +129,16 @@ class Records:
             self._diagnostics_about("ComponentDeclaration", "DirectoryConfig"),
         )
 
-    def evaluate_health(self, context: HealthContext) -> HealthReport:
+    def evaluate_health(
+        self, context: HealthContext, *, default_boot_grace_ms: int | None = None
+    ) -> HealthReport:
         """Evaluate the health records in a health context.
 
         The report contains one result per node ID, in the order of the node
         definitions, and the diagnostics about health records and directory
-        configurations, including those that evaluation adds.
+        configurations, including those that evaluation adds. If provided,
+        `default_boot_grace_ms` sets the grace period in milliseconds for nodes
+        that omit it.
         """
         return _evaluation.evaluate(
             self._records["HealthNode"],
@@ -143,6 +147,7 @@ class Records:
             self._records["MetricSample"],
             self._diagnostics_about(*_HEALTH_KINDS, "DirectoryConfig"),
             context,
+            default_boot_grace_ms,
         )
 
     def with_update(self, owners: Iterable[str], update: Records) -> Records:

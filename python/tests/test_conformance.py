@@ -117,7 +117,9 @@ def test_candidates(case: dict[str, Any]) -> None:
 @pytest.mark.parametrize("case", CASES["health"], ids=lambda case: case["name"])
 def test_health(case: dict[str, Any]) -> None:
     context = HealthContext.model_validate(case["context"])
-    report = records(case["records"]).evaluate_health(context)
+    report = records(case["records"]).evaluate_health(
+        context, default_boot_grace_ms=case.get("defaultBootGraceMs")
+    )
     assert brief(report) == case["report"]
 
 

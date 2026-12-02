@@ -37,6 +37,7 @@ class ObservationRule(_sidex.Model):
     model_config = pydantic.ConfigDict(populate_by_name=True, serialize_by_alias=True, defer_build=True)
 
     max_age_ms: _sidex.U64 | None = pydantic.Field(default=None, description="Upper limit for the age of status records, in milliseconds; must be positive.", validation_alias="maxAgeMs", serialization_alias="maxAgeMs")
+    boot_grace_ms: _sidex.U64 | None = pydantic.Field(default=None, description="Time after boot to wait for evidence, in milliseconds. Zero disables the grace period.", validation_alias="bootGraceMs", serialization_alias="bootGraceMs")
     expected_tag: str | None = pydantic.Field(default=None, description="Tag that status records need to carry to be fresh.", validation_alias="expectedTag", serialization_alias="expectedTag")
 
 
@@ -49,6 +50,7 @@ class ThresholdRule(_sidex.Model):
     healthy: _schema_metric.MetricRange = pydantic.Field(description="Range in which the desired criteria are met; a subset of the usable range.")
     usable: _schema_metric.MetricRange = pydantic.Field(description="Range in which the minimum criteria are met.")
     max_age_ms: _sidex.U64 | None = pydantic.Field(default=None, description="Upper limit for the age of samples, in milliseconds; must be positive.", validation_alias="maxAgeMs", serialization_alias="maxAgeMs")
+    boot_grace_ms: _sidex.U64 | None = pydantic.Field(default=None, description="Time after boot to wait for evidence, in milliseconds. Zero disables the grace period.", validation_alias="bootGraceMs", serialization_alias="bootGraceMs")
 
 
 class AggregationRule(_sidex.Model):
@@ -136,9 +138,10 @@ class HealthRule_Observed(_sidex.Model):
 
     type: Literal["Observed"] = "Observed"
     max_age_ms: _sidex.U64 | None = pydantic.Field(default=None, description="Upper limit for the age of status records, in milliseconds; must be positive.", validation_alias="maxAgeMs", serialization_alias="maxAgeMs")
+    boot_grace_ms: _sidex.U64 | None = pydantic.Field(default=None, description="Time after boot to wait for evidence, in milliseconds. Zero disables the grace period.", validation_alias="bootGraceMs", serialization_alias="bootGraceMs")
     expected_tag: str | None = pydantic.Field(default=None, description="Tag that status records need to carry to be fresh.", validation_alias="expectedTag", serialization_alias="expectedTag")
     def payload(self) -> "ObservationRule":
-        return ObservationRule(max_age_ms=self.max_age_ms, expected_tag=self.expected_tag)
+        return ObservationRule(max_age_ms=self.max_age_ms, boot_grace_ms=self.boot_grace_ms, expected_tag=self.expected_tag)
 
 
 class HealthRule_Threshold(_sidex.Model):
@@ -150,8 +153,9 @@ class HealthRule_Threshold(_sidex.Model):
     healthy: _schema_metric.MetricRange = pydantic.Field(description="Range in which the desired criteria are met; a subset of the usable range.")
     usable: _schema_metric.MetricRange = pydantic.Field(description="Range in which the minimum criteria are met.")
     max_age_ms: _sidex.U64 | None = pydantic.Field(default=None, description="Upper limit for the age of samples, in milliseconds; must be positive.", validation_alias="maxAgeMs", serialization_alias="maxAgeMs")
+    boot_grace_ms: _sidex.U64 | None = pydantic.Field(default=None, description="Time after boot to wait for evidence, in milliseconds. Zero disables the grace period.", validation_alias="bootGraceMs", serialization_alias="bootGraceMs")
     def payload(self) -> "ThresholdRule":
-        return ThresholdRule(metric=self.metric, unit=self.unit, healthy=self.healthy, usable=self.usable, max_age_ms=self.max_age_ms)
+        return ThresholdRule(metric=self.metric, unit=self.unit, healthy=self.healthy, usable=self.usable, max_age_ms=self.max_age_ms, boot_grace_ms=self.boot_grace_ms)
 
 
 class HealthRule_Aggregate(_sidex.Model):
@@ -178,4 +182,4 @@ type Answer = Literal["Yes", "No", "Unknown"]
 
 
 # Problem that keeps a node's evidence or rule from determining its answers.
-type HealthProblem = Literal["Missing", "OtherBoot", "OwnerMismatch", "TagMismatch", "Future", "Expired", "Conflict", "Cycle", "Unsupported"]
+type HealthProblem = Literal["Missing", "OtherBoot", "OwnerMismatch", "TagMismatch", "Future", "Expired", "Conflict", "Cycle", "Unsupported", "Pending"]
