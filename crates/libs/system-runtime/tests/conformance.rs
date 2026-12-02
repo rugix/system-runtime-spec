@@ -6,7 +6,7 @@ use sidex::types::JsonValue;
 use system_runtime_spec::types::common::{Diagnostic, Severity};
 use system_runtime_spec::types::component::ComponentDeclaration;
 use system_runtime_spec::types::health::{
-    HealthClockSample, HealthContext, HealthNode, HealthStatus,
+    Answer, HealthClockSample, HealthContext, HealthNode, HealthNodeResult, HealthStatus,
 };
 use system_runtime_spec::types::metric::{MetricDefinition, MetricSample};
 use system_runtime_spec::{HealthEvaluationOptions, Parts, Records, Snapshot};
@@ -276,6 +276,25 @@ fn timestamps() {
             name(&case)
         );
     }
+}
+
+/// Uses the result's observation time and leaves results without evidence undated.
+#[test]
+fn result_timestamp() {
+    let context = HealthContext::new("boot", 9_000);
+    let clock = HealthClockSample::new(
+        HealthContext::new("boot", 10_000),
+        "2026-01-01T00:00:10Z".parse().unwrap(),
+    );
+    let mut result = HealthNodeResult::new("node".into(), Answer::Yes, Answer::Yes, Vec::new())
+        .with_observed_at_ms(Some(4_000));
+    assert_eq!(
+        clock.estimate_result_timestamp(&result, &context),
+        Some("2026-01-01T00:00:04Z".parse().unwrap()),
+    );
+
+    result.observed_at_ms = None;
+    assert_eq!(clock.estimate_result_timestamp(&result, &context), None);
 }
 
 #[cfg(target_os = "linux")]

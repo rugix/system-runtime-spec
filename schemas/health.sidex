@@ -211,4 +211,8 @@ record HealthNodeResult {
     message?: string,
     /// Annotations of the fresh evidence.
     annotations?: [string: json],
+    /// Boot-time clock value when the fresh evidence was observed, in milliseconds.
+    observed_at_ms?: u64,
+    /// Measured value of the fresh sample, in the metric's unit. Present only for threshold nodes.
+    value?: f64,
 }

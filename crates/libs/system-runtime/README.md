@@ -144,11 +144,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // On the receiving system:
     let received = Snapshot::from_json(&sidex::formats::json::from_str(&json)?)?;
-    let report = received.records().evaluate_health(&received.clock().context);
-    for status in received.records().health_statuses() {
-        println!("{}: {:?}", status.id, received.clock().estimate_timestamp(status));
+    let clock = received.clock();
+    let report = received.records().evaluate_health(&clock.context);
+    for result in &report.results {
+        println!("{}: {:?}", result.id, clock.estimate_result_timestamp(result, &clock.context));
     }
-    println!("{:?}", report.results);
     Ok(())
 }
 ```
@@ -157,6 +157,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 `Snapshot::from_json` fails with a `SnapshotError` for snapshots of an unsupported version or with
 an invalid structure. Evaluating a snapshot gives health at the time of its clock sample, and
 `HealthClockSample::estimate_timestamp` places evidence in wall-clock time for display.
+Use `HealthClockSample::estimate_result_timestamp` with a node result and the context in which
+it was evaluated.
 
 `Records::discover`, `HealthContext::current`, and `HealthClockSample::now` are available on Linux
 only.

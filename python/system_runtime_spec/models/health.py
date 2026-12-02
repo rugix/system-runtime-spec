@@ -131,6 +131,8 @@ class HealthNodeResult(_sidex.Model):
     problem: HealthProblem | None = pydantic.Field(default=None, description="Problem that kept the node's evidence or rule from determining its answers.")
     message: str | None = pydantic.Field(default=None, description="Message of the fresh evidence.")
     annotations: dict[str, _sidex.Json] | None = pydantic.Field(default=None, description="Annotations of the fresh evidence.")
+    observed_at_ms: _sidex.U64 | None = pydantic.Field(default=None, description="Boot-time clock value when the fresh evidence was observed, in milliseconds.", validation_alias="observedAtMs", serialization_alias="observedAtMs")
+    value: _sidex.F64 | None = pydantic.Field(default=None, description="Measured value of the fresh sample, in the metric's unit. Present only for threshold nodes.")
 
 
 class HealthRule_Observed(_sidex.Model):

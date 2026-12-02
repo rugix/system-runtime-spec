@@ -755,8 +755,8 @@ Evidence is _fresh_ if all of the following hold, checked in this order:
 
 The first condition that does not hold determines the problem. Evidence that is not fresh is not
 used, and the node's answers are `Unknown`/`Unknown` with that problem. If evidence is fresh, the
-rules of the node's type determine the answers from it, and the node's result carries the `message`
-and `annotations` of the evidence.
+rules of the node's type determine the answers from it, and the node's result carries the `message`,
+`annotations`, and `observedAtMs` of the evidence, plus the sample's `value` for a threshold node.
 
 An observed or threshold node can declare a _boot grace period_ with `bootGraceMs`, the time after
 boot in which its evidence may not exist yet. A node that omits it has the grace period that the
@@ -1164,6 +1164,10 @@ record HealthNodeResult {
     message?: string,
     /// Annotations of the fresh evidence.
     annotations?: [string: json],
+    /// Boot-time clock value when the fresh evidence was observed, in milliseconds.
+    observed_at_ms?: u64,
+    /// Measured value of the fresh sample, in the metric's unit. Present only for threshold nodes.
+    value?: f64,
 }
 ```
 

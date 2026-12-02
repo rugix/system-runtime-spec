@@ -311,6 +311,7 @@ class _Evaluation:
             result.usable, result.healthy = status.value.usable, status.value.healthy
         result.message = status.value.message
         result.annotations = status.value.annotations
+        result.observed_at_ms = status.value.observed_at_ms
 
     def _threshold(
         self, result: HealthNodeResult, node: HealthNode, rule: HealthRule_Threshold
@@ -360,6 +361,8 @@ class _Evaluation:
             result.usable, result.healthy = "No", "No"
         result.message = sample.message
         result.annotations = sample.annotations
+        result.observed_at_ms = sample.observed_at_ms
+        result.value = sample.value
 
     def _aggregate(self, result: HealthNodeResult, rule: HealthRule_Aggregate) -> None:
         inputs = self.inputs[result.id]
