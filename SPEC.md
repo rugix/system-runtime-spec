@@ -1080,9 +1080,9 @@ The answers of an aggregate node are:
   - the healthy answers of the mandatory inputs, and
   - the healthy answers of the optional inputs.
 
-With the default counts, an aggregate node without counted inputs is always usable, and an
-aggregate node without inputs is healthy. A count greater than the number of counted inputs cannot
-be met.
+With the default counts, the count answers of an aggregate node without counted inputs are `Yes`,
+and an aggregate node without inputs is healthy. A count greater than the number of counted inputs
+cannot be met.
 
 > **Example:** A telemetry app needs its database and its connection to a machine controller to
 > collect data, and an upload to a cloud service to be fully healthy. While the upload fails, the
