@@ -503,9 +503,9 @@ dependencies = [
 
 [[package]]
 name = "sidex"
-version = "0.5.0"
+version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c84d9251a5fbab171fe49739154739f5111b4bf019de0a358ba95bda11d256e"
+checksum = "4b18340705a5c48bbecbd25a80ac385c0ecce78c65374a5942ef435fb25fb217"
 dependencies = [
  "base64",
  "indexmap",
@@ -564,7 +564,7 @@ dependencies = [
 
 [[package]]
 name = "system-runtime-spec"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyver",
  "rustix",
