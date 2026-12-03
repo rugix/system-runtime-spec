@@ -76,7 +76,7 @@ All three implementations are published as `system-runtime-spec`. They check com
 evaluate health, and create and read snapshots, which carry the records of a system so that
 another system can check or evaluate them. The Rust and Python implementations also discover
 records in the filesystem. Each package has its own version, independent of the specification's,
-and exports the version of the specification that it implements as `SPEC_VERSION`. Version 0.2
+and exports the version of the specification that it implements as `SPEC_VERSION`. Version 0.3
 of each package implements version 1.0 (draft) of the specification.
 
 | Language | Package | Documentation |
