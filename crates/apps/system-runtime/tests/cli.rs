@@ -80,7 +80,8 @@ fn components_list() {
     assert_eq!(components.len(), 2);
 }
 
-/// Accepts the current composition and rejects an update that breaks a requirement.
+/// Accepts the current composition and rejects an update that breaks a requirement, showing
+/// where the requiring declaration comes from.
 #[test]
 fn components_check_with_update() {
     let system = System::new();
@@ -105,6 +106,10 @@ fn components_check_with_update() {
     assert_eq!(output.status.code(), Some(1));
     let stdout = String::from_utf8(output.stdout).unwrap();
     assert!(stdout.contains("app requires docker.compose >=2.20,<3, which no component provides"));
+    let app = std::fs::canonicalize(system.root.path())
+        .unwrap()
+        .join("usr/lib/system-runtime/components/app.json");
+    assert!(stdout.contains(&format!("\n  declared in {}\n", app.display())));
     let report: CompatibilityReport = decode(&system.run(&[&args[..], &["--json"]].concat()));
     assert!(!report.consistent);
 }

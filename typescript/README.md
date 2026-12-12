@@ -65,6 +65,10 @@ console.log(report.consistent, report.problems);
 `pushJson` adds a record given as JSON, and `push` one given as a model. Both validate the record
 and skip it with an error diagnostic if it is invalid.
 
+Problems refer to declarations by their position in `components`. `Records.path` returns the path
+of the file that a declaration was read from, if known, for example, to show where the
+declarations of a problem come from. Snapshots carry the paths, and `pushJson` accepts a path.
+
 Fields defined as integers, such as `observedAtMs` and `maxAgeMs`, hold values beyond
 `Number.MAX_SAFE_INTEGER` as decimal strings, so that they keep their precision. The `U64` helpers
 of `@sidex/types` convert them to `bigint`.

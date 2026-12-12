@@ -254,7 +254,7 @@ pub mod common {
         }
     }
     #[doc = "Kind of the records or directory configurations that a diagnostic concerns.\n"]
-    #[derive(Clone, Debug, PartialEq, Copy, Eq)]
+    #[derive(Clone, Debug, PartialEq, Copy, Eq, Hash)]
     pub enum DiagnosticKind {
         #[doc = "Component declarations.\n"]
         ComponentDeclaration,
@@ -310,6 +310,7 @@ pub mod common {
                     args: &[
                         ::sidex::shape::Attr::Path("Copy"),
                         ::sidex::shape::Attr::Path("Eq"),
+                        ::sidex::shape::Attr::Path("Hash"),
                     ],
                 }],
             },
@@ -1508,6 +1509,8 @@ pub mod component {
     pub struct ComponentIdProblem {
         #[doc = "ID of the components.\n"]
         pub id: ::std::string::String,
+        #[doc = "Positions of the declarations with the ID, in ascending order.\n"]
+        pub declarations: ::std::vec::Vec<usize>,
     }
     #[automatically_derived]
     impl ::sidex::Shaped for ComponentIdProblem {
@@ -1519,6 +1522,11 @@ pub mod component {
                     ::sidex::shape::shape_of::<::std::string::String>,
                 )
                 .with_docs("ID of the components.\n"),
+                ::sidex::shape::FieldShape::new(
+                    "declarations",
+                    ::sidex::shape::shape_of::<::std::vec::Vec<usize>>,
+                )
+                .with_docs("Positions of the declarations with the ID, in ascending order.\n"),
             ])),
         )
         .with_docs("A component ID that more than one component uses.\n");
@@ -1538,6 +1546,7 @@ pub mod component {
         fn field(&self, index: usize) -> ::std::option::Option<::sidex::View<'_>> {
             match index {
                 0usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.id)),
+                1usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.declarations)),
                 _ => ::std::option::Option::None,
             }
         }
@@ -1549,11 +1558,17 @@ pub mod component {
             decoder: &mut dyn ::sidex::Decoder,
         ) -> ::std::result::Result<Self, ::sidex::DecodeError> {
             let mut __field_0 = ::std::option::Option::<::std::string::String>::None;
+            let mut __field_1 = ::std::option::Option::<::std::vec::Vec<usize>>::None;
             decoder.record(<Self as ::sidex::Shaped>::SHAPE, &mut |index, decoder| {
                 match index {
                     0usize => {
                         __field_0 = ::std::option::Option::Some(
                             <::std::string::String as ::sidex::Decode>::decode(decoder)?,
+                        )
+                    }
+                    1usize => {
+                        __field_1 = ::std::option::Option::Some(
+                            <::std::vec::Vec<usize> as ::sidex::Decode>::decode(decoder)?,
                         )
                     }
                     _ => {}
@@ -1562,6 +1577,8 @@ pub mod component {
             })?;
             ::std::result::Result::Ok(Self {
                 id: __field_0.ok_or_else(|| ::sidex::DecodeError::new("missing field `id`"))?,
+                declarations: __field_1
+                    .ok_or_else(|| ::sidex::DecodeError::new("missing field `declarations`"))?,
             })
         }
     }
@@ -1584,8 +1601,14 @@ pub mod component {
     }
     impl ComponentIdProblem {
         #[doc = "Creates a new [`ComponentIdProblem`]."]
-        pub fn new(id: impl ::std::convert::Into<::std::string::String>) -> Self {
-            Self { id: id.into() }
+        pub fn new(
+            id: impl ::std::convert::Into<::std::string::String>,
+            declarations: ::std::vec::Vec<usize>,
+        ) -> Self {
+            Self {
+                id: id.into(),
+                declarations: declarations,
+            }
         }
         #[doc = "Sets the value of `id`."]
         pub fn set_id(
@@ -1600,6 +1623,16 @@ pub mod component {
             self.id = id.into();
             self
         }
+        #[doc = "Sets the value of `declarations`."]
+        pub fn set_declarations(&mut self, declarations: ::std::vec::Vec<usize>) -> &mut Self {
+            self.declarations = declarations;
+            self
+        }
+        #[doc = "Sets the value of `declarations`."]
+        pub fn with_declarations(mut self, declarations: ::std::vec::Vec<usize>) -> Self {
+            self.declarations = declarations;
+            self
+        }
     }
     #[doc = "A resource that more than one component claims.\n"]
     #[derive(Clone, Debug, PartialEq)]
@@ -1608,6 +1641,8 @@ pub mod component {
         pub id: ::std::string::String,
         #[doc = "IDs of the claiming components, in declaration order.\n"]
         pub components: ::std::vec::Vec<::std::string::String>,
+        #[doc = "Positions of the claiming declarations, in the order of `components`.\n"]
+        pub declarations: ::std::vec::Vec<usize>,
     }
     #[automatically_derived]
     impl ::sidex::Shaped for ClaimProblem {
@@ -1624,6 +1659,13 @@ pub mod component {
                     ::sidex::shape::shape_of::<::std::vec::Vec<::std::string::String>>,
                 )
                 .with_docs("IDs of the claiming components, in declaration order.\n"),
+                ::sidex::shape::FieldShape::new(
+                    "declarations",
+                    ::sidex::shape::shape_of::<::std::vec::Vec<usize>>,
+                )
+                .with_docs(
+                    "Positions of the claiming declarations, in the order of `components`.\n",
+                ),
             ])),
         )
         .with_docs("A resource that more than one component claims.\n");
@@ -1644,6 +1686,7 @@ pub mod component {
             match index {
                 0usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.id)),
                 1usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.components)),
+                2usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.declarations)),
                 _ => ::std::option::Option::None,
             }
         }
@@ -1657,6 +1700,7 @@ pub mod component {
             let mut __field_0 = ::std::option::Option::<::std::string::String>::None;
             let mut __field_1 =
                 ::std::option::Option::<::std::vec::Vec<::std::string::String>>::None;
+            let mut __field_2 = ::std::option::Option::<::std::vec::Vec<usize>>::None;
             decoder.record(<Self as ::sidex::Shaped>::SHAPE, &mut |index, decoder| {
                 match index {
                     0usize => {
@@ -1671,6 +1715,11 @@ pub mod component {
                             decoder
                         )?)
                     }
+                    2usize => {
+                        __field_2 = ::std::option::Option::Some(
+                            <::std::vec::Vec<usize> as ::sidex::Decode>::decode(decoder)?,
+                        )
+                    }
                     _ => {}
                 }
                 ::std::result::Result::Ok(())
@@ -1679,6 +1728,8 @@ pub mod component {
                 id: __field_0.ok_or_else(|| ::sidex::DecodeError::new("missing field `id`"))?,
                 components: __field_1
                     .ok_or_else(|| ::sidex::DecodeError::new("missing field `components`"))?,
+                declarations: __field_2
+                    .ok_or_else(|| ::sidex::DecodeError::new("missing field `declarations`"))?,
             })
         }
     }
@@ -1704,10 +1755,12 @@ pub mod component {
         pub fn new(
             id: impl ::std::convert::Into<::std::string::String>,
             components: ::std::vec::Vec<::std::string::String>,
+            declarations: ::std::vec::Vec<usize>,
         ) -> Self {
             Self {
                 id: id.into(),
                 components: components,
+                declarations: declarations,
             }
         }
         #[doc = "Sets the value of `id`."]
@@ -1739,12 +1792,24 @@ pub mod component {
             self.components = components;
             self
         }
+        #[doc = "Sets the value of `declarations`."]
+        pub fn set_declarations(&mut self, declarations: ::std::vec::Vec<usize>) -> &mut Self {
+            self.declarations = declarations;
+            self
+        }
+        #[doc = "Sets the value of `declarations`."]
+        pub fn with_declarations(mut self, declarations: ::std::vec::Vec<usize>) -> Self {
+            self.declarations = declarations;
+            self
+        }
     }
     #[doc = "A requirement that matches no capability.\n"]
     #[derive(Clone, Debug, PartialEq)]
     pub struct SelectorProblem {
         #[doc = "ID of the requiring component.\n"]
         pub component: ::std::string::String,
+        #[doc = "Position of the requiring declaration.\n"]
+        pub declaration: usize,
         #[doc = "The requirement as declared.\n"]
         pub selector: CapabilitySelectorDeclaration,
     }
@@ -1758,6 +1823,8 @@ pub mod component {
                     ::sidex::shape::shape_of::<::std::string::String>,
                 )
                 .with_docs("ID of the requiring component.\n"),
+                ::sidex::shape::FieldShape::new("declaration", ::sidex::shape::shape_of::<usize>)
+                    .with_docs("Position of the requiring declaration.\n"),
                 ::sidex::shape::FieldShape::new(
                     "selector",
                     ::sidex::shape::shape_of::<CapabilitySelectorDeclaration>,
@@ -1782,7 +1849,8 @@ pub mod component {
         fn field(&self, index: usize) -> ::std::option::Option<::sidex::View<'_>> {
             match index {
                 0usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.component)),
-                1usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.selector)),
+                1usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.declaration)),
+                2usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.selector)),
                 _ => ::std::option::Option::None,
             }
         }
@@ -1794,7 +1862,8 @@ pub mod component {
             decoder: &mut dyn ::sidex::Decoder,
         ) -> ::std::result::Result<Self, ::sidex::DecodeError> {
             let mut __field_0 = ::std::option::Option::<::std::string::String>::None;
-            let mut __field_1 = ::std::option::Option::<CapabilitySelectorDeclaration>::None;
+            let mut __field_1 = ::std::option::Option::<usize>::None;
+            let mut __field_2 = ::std::option::Option::<CapabilitySelectorDeclaration>::None;
             decoder.record(<Self as ::sidex::Shaped>::SHAPE, &mut |index, decoder| {
                 match index {
                     0usize => {
@@ -1803,7 +1872,12 @@ pub mod component {
                         )
                     }
                     1usize => {
-                        __field_1 = ::std::option::Option::Some(
+                        __field_1 = ::std::option::Option::Some(<usize as ::sidex::Decode>::decode(
+                            decoder,
+                        )?)
+                    }
+                    2usize => {
+                        __field_2 = ::std::option::Option::Some(
                             <CapabilitySelectorDeclaration as ::sidex::Decode>::decode(decoder)?,
                         )
                     }
@@ -1814,7 +1888,9 @@ pub mod component {
             ::std::result::Result::Ok(Self {
                 component: __field_0
                     .ok_or_else(|| ::sidex::DecodeError::new("missing field `component`"))?,
-                selector: __field_1
+                declaration: __field_1
+                    .ok_or_else(|| ::sidex::DecodeError::new("missing field `declaration`"))?,
+                selector: __field_2
                     .ok_or_else(|| ::sidex::DecodeError::new("missing field `selector`"))?,
             })
         }
@@ -1840,10 +1916,12 @@ pub mod component {
         #[doc = "Creates a new [`SelectorProblem`]."]
         pub fn new(
             component: impl ::std::convert::Into<::std::string::String>,
+            declaration: usize,
             selector: CapabilitySelectorDeclaration,
         ) -> Self {
             Self {
                 component: component.into(),
+                declaration: declaration,
                 selector: selector,
             }
         }
@@ -1863,6 +1941,16 @@ pub mod component {
             self.component = component.into();
             self
         }
+        #[doc = "Sets the value of `declaration`."]
+        pub fn set_declaration(&mut self, declaration: usize) -> &mut Self {
+            self.declaration = declaration;
+            self
+        }
+        #[doc = "Sets the value of `declaration`."]
+        pub fn with_declaration(mut self, declaration: usize) -> Self {
+            self.declaration = declaration;
+            self
+        }
         #[doc = "Sets the value of `selector`."]
         pub fn set_selector(&mut self, selector: CapabilitySelectorDeclaration) -> &mut Self {
             self.selector = selector;
@@ -1879,10 +1967,14 @@ pub mod component {
     pub struct ConflictProblem {
         #[doc = "ID of the component declaring the conflict.\n"]
         pub component: ::std::string::String,
+        #[doc = "Position of the declaration with the conflict.\n"]
+        pub declaration: usize,
         #[doc = "The conflict as declared.\n"]
         pub selector: CapabilitySelectorDeclaration,
         #[doc = "ID of the component providing the capability.\n"]
         pub provider: ::std::string::String,
+        #[doc = "Position of the declaration providing the capability.\n"]
+        pub provider_declaration: usize,
         #[doc = "The matching capability as declared.\n"]
         pub capability: CapabilityDeclaration,
     }
@@ -1896,6 +1988,8 @@ pub mod component {
                     ::sidex::shape::shape_of::<::std::string::String>,
                 )
                 .with_docs("ID of the component declaring the conflict.\n"),
+                ::sidex::shape::FieldShape::new("declaration", ::sidex::shape::shape_of::<usize>)
+                    .with_docs("Position of the declaration with the conflict.\n"),
                 ::sidex::shape::FieldShape::new(
                     "selector",
                     ::sidex::shape::shape_of::<CapabilitySelectorDeclaration>,
@@ -1906,6 +2000,12 @@ pub mod component {
                     ::sidex::shape::shape_of::<::std::string::String>,
                 )
                 .with_docs("ID of the component providing the capability.\n"),
+                ::sidex::shape::FieldShape::new(
+                    "provider_declaration",
+                    ::sidex::shape::shape_of::<usize>,
+                )
+                .with_docs("Position of the declaration providing the capability.\n")
+                .json_name("providerDeclaration"),
                 ::sidex::shape::FieldShape::new(
                     "capability",
                     ::sidex::shape::shape_of::<CapabilityDeclaration>,
@@ -1930,9 +2030,13 @@ pub mod component {
         fn field(&self, index: usize) -> ::std::option::Option<::sidex::View<'_>> {
             match index {
                 0usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.component)),
-                1usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.selector)),
-                2usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.provider)),
-                3usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.capability)),
+                1usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.declaration)),
+                2usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.selector)),
+                3usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.provider)),
+                4usize => {
+                    ::std::option::Option::Some(::sidex::Encode::encode(&self.provider_declaration))
+                }
+                5usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.capability)),
                 _ => ::std::option::Option::None,
             }
         }
@@ -1944,9 +2048,11 @@ pub mod component {
             decoder: &mut dyn ::sidex::Decoder,
         ) -> ::std::result::Result<Self, ::sidex::DecodeError> {
             let mut __field_0 = ::std::option::Option::<::std::string::String>::None;
-            let mut __field_1 = ::std::option::Option::<CapabilitySelectorDeclaration>::None;
-            let mut __field_2 = ::std::option::Option::<::std::string::String>::None;
-            let mut __field_3 = ::std::option::Option::<CapabilityDeclaration>::None;
+            let mut __field_1 = ::std::option::Option::<usize>::None;
+            let mut __field_2 = ::std::option::Option::<CapabilitySelectorDeclaration>::None;
+            let mut __field_3 = ::std::option::Option::<::std::string::String>::None;
+            let mut __field_4 = ::std::option::Option::<usize>::None;
+            let mut __field_5 = ::std::option::Option::<CapabilityDeclaration>::None;
             decoder.record(<Self as ::sidex::Shaped>::SHAPE, &mut |index, decoder| {
                 match index {
                     0usize => {
@@ -1955,17 +2061,27 @@ pub mod component {
                         )
                     }
                     1usize => {
-                        __field_1 = ::std::option::Option::Some(
-                            <CapabilitySelectorDeclaration as ::sidex::Decode>::decode(decoder)?,
-                        )
+                        __field_1 = ::std::option::Option::Some(<usize as ::sidex::Decode>::decode(
+                            decoder,
+                        )?)
                     }
                     2usize => {
                         __field_2 = ::std::option::Option::Some(
-                            <::std::string::String as ::sidex::Decode>::decode(decoder)?,
+                            <CapabilitySelectorDeclaration as ::sidex::Decode>::decode(decoder)?,
                         )
                     }
                     3usize => {
                         __field_3 = ::std::option::Option::Some(
+                            <::std::string::String as ::sidex::Decode>::decode(decoder)?,
+                        )
+                    }
+                    4usize => {
+                        __field_4 = ::std::option::Option::Some(<usize as ::sidex::Decode>::decode(
+                            decoder,
+                        )?)
+                    }
+                    5usize => {
+                        __field_5 = ::std::option::Option::Some(
                             <CapabilityDeclaration as ::sidex::Decode>::decode(decoder)?,
                         )
                     }
@@ -1976,11 +2092,16 @@ pub mod component {
             ::std::result::Result::Ok(Self {
                 component: __field_0
                     .ok_or_else(|| ::sidex::DecodeError::new("missing field `component`"))?,
-                selector: __field_1
+                declaration: __field_1
+                    .ok_or_else(|| ::sidex::DecodeError::new("missing field `declaration`"))?,
+                selector: __field_2
                     .ok_or_else(|| ::sidex::DecodeError::new("missing field `selector`"))?,
-                provider: __field_2
+                provider: __field_3
                     .ok_or_else(|| ::sidex::DecodeError::new("missing field `provider`"))?,
-                capability: __field_3
+                provider_declaration: __field_4.ok_or_else(|| {
+                    ::sidex::DecodeError::new("missing field `providerDeclaration`")
+                })?,
+                capability: __field_5
                     .ok_or_else(|| ::sidex::DecodeError::new("missing field `capability`"))?,
             })
         }
@@ -2006,14 +2127,18 @@ pub mod component {
         #[doc = "Creates a new [`ConflictProblem`]."]
         pub fn new(
             component: impl ::std::convert::Into<::std::string::String>,
+            declaration: usize,
             selector: CapabilitySelectorDeclaration,
             provider: impl ::std::convert::Into<::std::string::String>,
+            provider_declaration: usize,
             capability: CapabilityDeclaration,
         ) -> Self {
             Self {
                 component: component.into(),
+                declaration: declaration,
                 selector: selector,
                 provider: provider.into(),
+                provider_declaration: provider_declaration,
                 capability: capability,
             }
         }
@@ -2031,6 +2156,16 @@ pub mod component {
             component: impl ::std::convert::Into<::std::string::String>,
         ) -> Self {
             self.component = component.into();
+            self
+        }
+        #[doc = "Sets the value of `declaration`."]
+        pub fn set_declaration(&mut self, declaration: usize) -> &mut Self {
+            self.declaration = declaration;
+            self
+        }
+        #[doc = "Sets the value of `declaration`."]
+        pub fn with_declaration(mut self, declaration: usize) -> Self {
+            self.declaration = declaration;
             self
         }
         #[doc = "Sets the value of `selector`."]
@@ -2057,6 +2192,16 @@ pub mod component {
             provider: impl ::std::convert::Into<::std::string::String>,
         ) -> Self {
             self.provider = provider.into();
+            self
+        }
+        #[doc = "Sets the value of `provider_declaration`."]
+        pub fn set_provider_declaration(&mut self, provider_declaration: usize) -> &mut Self {
+            self.provider_declaration = provider_declaration;
+            self
+        }
+        #[doc = "Sets the value of `provider_declaration`."]
+        pub fn with_provider_declaration(mut self, provider_declaration: usize) -> Self {
+            self.provider_declaration = provider_declaration;
             self
         }
         #[doc = "Sets the value of `capability`."]
@@ -2366,10 +2511,12 @@ pub mod filesystem {
         pub metric_samples: ::std::option::Option<::std::vec::Vec<super::metric::MetricSample>>,
         #[doc = "Diagnostics about the included records and about directory configurations.\n"]
         pub diagnostics: ::std::option::Option<::std::vec::Vec<super::common::Diagnostic>>,
+        #[doc = "Paths of the files from which the reader read the included records.\n"]
+        pub paths: ::std::option::Option<::std::vec::Vec<RecordPath>>,
     }
     #[automatically_derived]
     impl ::sidex::Shaped for RuntimeSnapshot {
-        const SHAPE : & 'static :: sidex :: Shape = & :: sidex :: Shape :: new ("::system_runtime::filesystem::RuntimeSnapshot" , :: sidex :: shape :: ShapeKind :: Record (:: sidex :: shape :: RecordShape :: new (& [:: sidex :: shape :: FieldShape :: new ("spec_version" , :: sidex :: shape :: shape_of :: < :: std :: string :: String > ,) . with_docs ("Version of the specification that the snapshot's own fields follow.\n") . json_name ("specVersion") , :: sidex :: shape :: FieldShape :: new ("clock" , :: sidex :: shape :: shape_of :: < super :: health :: HealthClockSample > ,) . with_docs ("Correlation of the boot-time clock with wall-clock time, sampled after collecting the\nrecords.\n") , :: sidex :: shape :: FieldShape :: new ("components" , :: sidex :: shape :: shape_of :: < :: std :: vec :: Vec < super :: component :: ComponentDeclaration , > > ,) . with_docs ("Component declarations.\n") . optional () , :: sidex :: shape :: FieldShape :: new ("health_nodes" , :: sidex :: shape :: shape_of :: < :: std :: vec :: Vec < super :: health :: HealthNode , > > ,) . with_docs ("Health nodes.\n") . optional () . json_name ("healthNodes") , :: sidex :: shape :: FieldShape :: new ("health_statuses" , :: sidex :: shape :: shape_of :: < :: std :: vec :: Vec < super :: health :: HealthStatus , > > ,) . with_docs ("Status records.\n") . optional () . json_name ("healthStatuses") , :: sidex :: shape :: FieldShape :: new ("metrics" , :: sidex :: shape :: shape_of :: < :: std :: vec :: Vec < super :: metric :: MetricDefinition , > > ,) . with_docs ("Metric definitions.\n") . optional () , :: sidex :: shape :: FieldShape :: new ("metric_samples" , :: sidex :: shape :: shape_of :: < :: std :: vec :: Vec < super :: metric :: MetricSample , > > ,) . with_docs ("Metric samples.\n") . optional () . json_name ("metricSamples") , :: sidex :: shape :: FieldShape :: new ("diagnostics" , :: sidex :: shape :: shape_of :: < :: std :: vec :: Vec < super :: common :: Diagnostic , > > ,) . with_docs ("Diagnostics about the included records and about directory configurations.\n") . optional ()]))) . with_docs ("Records read from a system, for sending them to another system.\n\nAn omitted list means that the snapshot does not include records of its kind. The lists of the\nhealth part are either all present or all omitted.\n") ;
+        const SHAPE : & 'static :: sidex :: Shape = & :: sidex :: Shape :: new ("::system_runtime::filesystem::RuntimeSnapshot" , :: sidex :: shape :: ShapeKind :: Record (:: sidex :: shape :: RecordShape :: new (& [:: sidex :: shape :: FieldShape :: new ("spec_version" , :: sidex :: shape :: shape_of :: < :: std :: string :: String > ,) . with_docs ("Version of the specification that the snapshot's own fields follow.\n") . json_name ("specVersion") , :: sidex :: shape :: FieldShape :: new ("clock" , :: sidex :: shape :: shape_of :: < super :: health :: HealthClockSample > ,) . with_docs ("Correlation of the boot-time clock with wall-clock time, sampled after collecting the\nrecords.\n") , :: sidex :: shape :: FieldShape :: new ("components" , :: sidex :: shape :: shape_of :: < :: std :: vec :: Vec < super :: component :: ComponentDeclaration , > > ,) . with_docs ("Component declarations.\n") . optional () , :: sidex :: shape :: FieldShape :: new ("health_nodes" , :: sidex :: shape :: shape_of :: < :: std :: vec :: Vec < super :: health :: HealthNode , > > ,) . with_docs ("Health nodes.\n") . optional () . json_name ("healthNodes") , :: sidex :: shape :: FieldShape :: new ("health_statuses" , :: sidex :: shape :: shape_of :: < :: std :: vec :: Vec < super :: health :: HealthStatus , > > ,) . with_docs ("Status records.\n") . optional () . json_name ("healthStatuses") , :: sidex :: shape :: FieldShape :: new ("metrics" , :: sidex :: shape :: shape_of :: < :: std :: vec :: Vec < super :: metric :: MetricDefinition , > > ,) . with_docs ("Metric definitions.\n") . optional () , :: sidex :: shape :: FieldShape :: new ("metric_samples" , :: sidex :: shape :: shape_of :: < :: std :: vec :: Vec < super :: metric :: MetricSample , > > ,) . with_docs ("Metric samples.\n") . optional () . json_name ("metricSamples") , :: sidex :: shape :: FieldShape :: new ("diagnostics" , :: sidex :: shape :: shape_of :: < :: std :: vec :: Vec < super :: common :: Diagnostic , > > ,) . with_docs ("Diagnostics about the included records and about directory configurations.\n") . optional () , :: sidex :: shape :: FieldShape :: new ("paths" , :: sidex :: shape :: shape_of :: < :: std :: vec :: Vec < RecordPath , > > ,) . with_docs ("Paths of the files from which the reader read the included records.\n") . optional ()]))) . with_docs ("Records read from a system, for sending them to another system.\n\nAn omitted list means that the snapshot does not include records of its kind. The lists of the\nhealth part are either all present or all omitted.\n") ;
     }
     #[automatically_derived]
     impl ::sidex::Encode for RuntimeSnapshot {
@@ -2411,6 +2558,10 @@ pub mod filesystem {
                     .diagnostics
                     .as_ref()
                     .map(|value| ::sidex::Encode::encode(value)),
+                8usize => self
+                    .paths
+                    .as_ref()
+                    .map(|value| ::sidex::Encode::encode(value)),
                 _ => ::std::option::Option::None,
             }
         }
@@ -2436,6 +2587,7 @@ pub mod filesystem {
                 ::std::option::Option::<::std::vec::Vec<super::metric::MetricSample>>::None;
             let mut __field_7 =
                 ::std::option::Option::<::std::vec::Vec<super::common::Diagnostic>>::None;
+            let mut __field_8 = ::std::option::Option::<::std::vec::Vec<RecordPath>>::None;
             decoder.record(<Self as ::sidex::Shaped>::SHAPE, &mut |index, decoder| {
                 match index {
                     0usize => {
@@ -2490,6 +2642,11 @@ pub mod filesystem {
                             decoder
                         )?)
                     }
+                    8usize => {
+                        __field_8 = ::std::option::Option::Some(
+                            <::std::vec::Vec<RecordPath> as ::sidex::Decode>::decode(decoder)?,
+                        )
+                    }
                     _ => {}
                 }
                 ::std::result::Result::Ok(())
@@ -2505,6 +2662,7 @@ pub mod filesystem {
                 metrics: __field_5,
                 metric_samples: __field_6,
                 diagnostics: __field_7,
+                paths: __field_8,
             })
         }
     }
@@ -2540,6 +2698,7 @@ pub mod filesystem {
                 metrics: ::std::default::Default::default(),
                 metric_samples: ::std::default::Default::default(),
                 diagnostics: ::std::default::Default::default(),
+                paths: ::std::default::Default::default(),
             }
         }
         #[doc = "Sets the value of `spec_version`."]
@@ -2666,6 +2825,178 @@ pub mod filesystem {
             diagnostics: ::std::option::Option<::std::vec::Vec<super::common::Diagnostic>>,
         ) -> Self {
             self.diagnostics = diagnostics;
+            self
+        }
+        #[doc = "Sets the value of `paths`."]
+        pub fn set_paths(
+            &mut self,
+            paths: ::std::option::Option<::std::vec::Vec<RecordPath>>,
+        ) -> &mut Self {
+            self.paths = paths;
+            self
+        }
+        #[doc = "Sets the value of `paths`."]
+        pub fn with_paths(
+            mut self,
+            paths: ::std::option::Option<::std::vec::Vec<RecordPath>>,
+        ) -> Self {
+            self.paths = paths;
+            self
+        }
+    }
+    #[doc = "Path of the file from which a reader read a record of a snapshot.\n"]
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct RecordPath {
+        #[doc = "Kind of the record.\n"]
+        pub kind: super::common::DiagnosticKind,
+        #[doc = "Position of the record in the snapshot's list of records of its kind.\n"]
+        pub index: usize,
+        #[doc = "Path of the file.\n"]
+        pub path: ::std::string::String,
+    }
+    #[automatically_derived]
+    impl ::sidex::Shaped for RecordPath {
+        const SHAPE: &'static ::sidex::Shape = &::sidex::Shape::new(
+            "::system_runtime::filesystem::RecordPath",
+            ::sidex::shape::ShapeKind::Record(::sidex::shape::RecordShape::new(&[
+                ::sidex::shape::FieldShape::new(
+                    "kind",
+                    ::sidex::shape::shape_of::<super::common::DiagnosticKind>,
+                )
+                .with_docs("Kind of the record.\n"),
+                ::sidex::shape::FieldShape::new("index", ::sidex::shape::shape_of::<usize>)
+                    .with_docs(
+                        "Position of the record in the snapshot's list of records of its kind.\n",
+                    ),
+                ::sidex::shape::FieldShape::new(
+                    "path",
+                    ::sidex::shape::shape_of::<::std::string::String>,
+                )
+                .with_docs("Path of the file.\n"),
+            ])),
+        )
+        .with_docs("Path of the file from which a reader read a record of a snapshot.\n");
+    }
+    #[automatically_derived]
+    impl ::sidex::Encode for RecordPath {
+        fn encode(&self) -> ::sidex::View<'_> {
+            ::sidex::View::Record(self)
+        }
+    }
+    #[automatically_derived]
+    #[allow(deprecated)]
+    impl ::sidex::encode::RecordView for RecordPath {
+        fn shape(&self) -> &'static ::sidex::Shape {
+            <Self as ::sidex::Shaped>::SHAPE
+        }
+        fn field(&self, index: usize) -> ::std::option::Option<::sidex::View<'_>> {
+            match index {
+                0usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.kind)),
+                1usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.index)),
+                2usize => ::std::option::Option::Some(::sidex::Encode::encode(&self.path)),
+                _ => ::std::option::Option::None,
+            }
+        }
+    }
+    #[automatically_derived]
+    #[allow(deprecated)]
+    impl ::sidex::Decode for RecordPath {
+        fn decode(
+            decoder: &mut dyn ::sidex::Decoder,
+        ) -> ::std::result::Result<Self, ::sidex::DecodeError> {
+            let mut __field_0 = ::std::option::Option::<super::common::DiagnosticKind>::None;
+            let mut __field_1 = ::std::option::Option::<usize>::None;
+            let mut __field_2 = ::std::option::Option::<::std::string::String>::None;
+            decoder.record(<Self as ::sidex::Shaped>::SHAPE, &mut |index, decoder| {
+                match index {
+                    0usize => {
+                        __field_0 = ::std::option::Option::Some(
+                            <super::common::DiagnosticKind as ::sidex::Decode>::decode(decoder)?,
+                        )
+                    }
+                    1usize => {
+                        __field_1 = ::std::option::Option::Some(<usize as ::sidex::Decode>::decode(
+                            decoder,
+                        )?)
+                    }
+                    2usize => {
+                        __field_2 = ::std::option::Option::Some(
+                            <::std::string::String as ::sidex::Decode>::decode(decoder)?,
+                        )
+                    }
+                    _ => {}
+                }
+                ::std::result::Result::Ok(())
+            })?;
+            ::std::result::Result::Ok(Self {
+                kind: __field_0.ok_or_else(|| ::sidex::DecodeError::new("missing field `kind`"))?,
+                index: __field_1
+                    .ok_or_else(|| ::sidex::DecodeError::new("missing field `index`"))?,
+                path: __field_2.ok_or_else(|| ::sidex::DecodeError::new("missing field `path`"))?,
+            })
+        }
+    }
+    #[automatically_derived]
+    impl ::serde::Serialize for RecordPath {
+        fn serialize<__S: ::serde::Serializer>(
+            &self,
+            serializer: __S,
+        ) -> ::std::result::Result<__S::Ok, __S::Error> {
+            ::sidex::serde::serialize(self, serializer)
+        }
+    }
+    #[automatically_derived]
+    impl<'de> ::serde::Deserialize<'de> for RecordPath {
+        fn deserialize<__D: ::serde::Deserializer<'de>>(
+            deserializer: __D,
+        ) -> ::std::result::Result<Self, __D::Error> {
+            ::sidex::serde::deserialize(deserializer)
+        }
+    }
+    impl RecordPath {
+        #[doc = "Creates a new [`RecordPath`]."]
+        pub fn new(
+            kind: super::common::DiagnosticKind,
+            index: usize,
+            path: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            Self {
+                kind: kind,
+                index: index,
+                path: path.into(),
+            }
+        }
+        #[doc = "Sets the value of `kind`."]
+        pub fn set_kind(&mut self, kind: super::common::DiagnosticKind) -> &mut Self {
+            self.kind = kind;
+            self
+        }
+        #[doc = "Sets the value of `kind`."]
+        pub fn with_kind(mut self, kind: super::common::DiagnosticKind) -> Self {
+            self.kind = kind;
+            self
+        }
+        #[doc = "Sets the value of `index`."]
+        pub fn set_index(&mut self, index: usize) -> &mut Self {
+            self.index = index;
+            self
+        }
+        #[doc = "Sets the value of `index`."]
+        pub fn with_index(mut self, index: usize) -> Self {
+            self.index = index;
+            self
+        }
+        #[doc = "Sets the value of `path`."]
+        pub fn set_path(
+            &mut self,
+            path: impl ::std::convert::Into<::std::string::String>,
+        ) -> &mut Self {
+            self.path = path.into();
+            self
+        }
+        #[doc = "Sets the value of `path`."]
+        pub fn with_path(mut self, path: impl ::std::convert::Into<::std::string::String>) -> Self {
+            self.path = path.into();
             self
         }
     }

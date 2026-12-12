@@ -1,6 +1,7 @@
 //! Directory configurations and snapshots.
 
 import common::Diagnostic
+import common::DiagnosticKind
 import component::ComponentDeclaration
 import health::HealthClockSample
 import health::HealthNode
@@ -49,4 +50,16 @@ record RuntimeSnapshot {
     metric_samples?: [MetricSample],
     /// Diagnostics about the included records and about directory configurations.
     diagnostics?: [Diagnostic],
+    /// Paths of the files from which the reader read the included records.
+    paths?: [RecordPath],
+}
+
+/// Path of the file from which a reader read a record of a snapshot.
+record RecordPath {
+    /// Kind of the record.
+    kind: DiagnosticKind,
+    /// Position of the record in the snapshot's list of records of its kind.
+    index: idx,
+    /// Path of the file.
+    path: string,
 }

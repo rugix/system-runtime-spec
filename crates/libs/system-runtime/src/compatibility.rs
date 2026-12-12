@@ -11,7 +11,8 @@ impl Records {
     ///
     /// The report contains the diagnostics about component declarations and directory
     /// configurations. The composition is consistent if there are no problems and none of
-    /// these diagnostics has the severity `Error`.
+    /// these diagnostics has the severity `Error`. Positions in problems are indices of
+    /// [`Records::components`]; [`Records::path`] gives the paths of the declarations.
     #[tracing::instrument(level = "debug", skip_all, fields(components = self.components.len()))]
     pub fn check_compatibility(&self) -> CompatibilityReport {
         let diagnostics = self.diagnostics_about(&[
@@ -83,12 +84,13 @@ fn check(
 ) -> CompatibilityReport {
     let mut capabilities = Vec::new();
     let mut selectors = Vec::new();
-    let mut ids = BTreeMap::<&[u8], (&str, usize)>::new();
-    let mut claims = BTreeMap::<&[u8], (&str, Vec<String>)>::new();
-    for component in declarations {
+    let mut ids = BTreeMap::<&[u8], (&str, Vec<usize>)>::new();
+    let mut claims = BTreeMap::<&[u8], (&str, Vec<String>, Vec<usize>)>::new();
+    for (position, component) in declarations.iter().enumerate() {
         ids.entry(component.id.as_bytes())
-            .or_insert((&component.id, 0))
-            .1 += 1;
+            .or_insert((&component.id, Vec::new()))
+            .1
+            .push(position);
         let implicit = CapabilityDeclaration {
             id: component.id.clone(),
             version: component.version.clone(),
@@ -99,7 +101,7 @@ fn check(
                 .version
                 .as_deref()
                 .map(|version| Version::parse(version).expect("validated"));
-            capabilities.push((component.id.clone(), capability.clone(), version));
+            capabilities.push((&component.id, position, capability.clone(), version));
         }
         let mut own_claims = Vec::new();
         for claim in component.claims.iter().flatten() {
@@ -108,11 +110,11 @@ fn check(
             }
         }
         for id in own_claims {
-            claims
+            let entry = claims
                 .entry(id.as_bytes())
-                .or_insert((id, Vec::new()))
-                .1
-                .push(component.id.clone());
+                .or_insert((id, Vec::new(), Vec::new()));
+            entry.1.push(component.id.clone());
+            entry.2.push(position);
         }
         for (conflict, declarations) in [(false, &component.requires), (true, &component.conflicts)]
         {
@@ -121,30 +123,34 @@ fn check(
                     .version
                     .as_deref()
                     .map(|version| VersionReq::parse(version).expect("validated"));
-                selectors.push((&component.id, conflict, selector, requirement));
+                selectors.push((&component.id, position, conflict, selector, requirement));
             }
         }
     }
     let mut problems = Vec::new();
-    for (id, count) in ids.into_values() {
-        if count > 1 {
+    for (id, positions) in ids.into_values() {
+        if positions.len() > 1 {
             problems.push(CompatibilityProblem::DuplicateComponent(
-                ComponentIdProblem { id: id.into() },
+                ComponentIdProblem {
+                    id: id.into(),
+                    declarations: positions,
+                },
             ));
         }
     }
-    for (id, owners) in claims.into_values() {
-        if owners.len() > 1 {
+    for (id, components, positions) in claims.into_values() {
+        if components.len() > 1 {
             problems.push(CompatibilityProblem::DuplicateClaim(ClaimProblem {
                 id: id.into(),
-                components: owners,
+                components,
+                declarations: positions,
             }));
         }
     }
-    for (component, conflict, selector, requirement) in selectors {
+    for (component, position, conflict, selector, requirement) in selectors {
         let matches: Vec<_> = capabilities
             .iter()
-            .filter(|(_, capability, version)| {
+            .filter(|(_, _, capability, version)| {
                 capability.id == selector.id
                     && selector
                         .value
@@ -158,11 +164,13 @@ fn check(
             })
             .collect();
         if conflict {
-            for (provider, capability, _) in matches {
+            for (provider, provider_position, capability, _) in matches {
                 problems.push(CompatibilityProblem::Conflict(ConflictProblem {
                     component: component.clone(),
+                    declaration: position,
                     selector: selector.clone(),
-                    provider: provider.clone(),
+                    provider: (*provider).clone(),
+                    provider_declaration: *provider_position,
                     capability: capability.clone(),
                 }));
             }
@@ -170,6 +178,7 @@ fn check(
             problems.push(CompatibilityProblem::UnsatisfiedRequirement(
                 SelectorProblem {
                     component: component.clone(),
+                    declaration: position,
                     selector: selector.clone(),
                 },
             ));

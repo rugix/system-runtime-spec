@@ -81,7 +81,8 @@ for (const example of cases.snapshots) {
     const json = JSON.parse(JSON.stringify(snapshot));
     const again = Snapshot.fromJSON(json);
     assert.deepEqual([again.toJSON(), again.parts], [snapshot.toJSON(), snapshot.parts]);
-    for (const name of Object.keys(LISTS)) assert.deepEqual(json[name], example.snapshot[name]);
+    for (const name of Object.keys(LISTS)) assert.deepEqual(json[name], example[name] ?? example.snapshot[name]);
+    assert.deepEqual(json.paths, example.paths);
     assert.deepEqual(brief({ diagnostics: snapshot.records.diagnostics }).diagnostics, example.diagnostics);
   });
 }
