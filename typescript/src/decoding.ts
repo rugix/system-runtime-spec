@@ -48,6 +48,8 @@ export type Record<T> = {
   readonly value: T;
   readonly unsupported: boolean;
   readonly unsupportedParents: ReadonlySet<string>;
+  /** Path of the file from which the record was read, if known. */
+  readonly path?: string;
 };
 
 /** A record that is not valid and is skipped with an error diagnostic. */

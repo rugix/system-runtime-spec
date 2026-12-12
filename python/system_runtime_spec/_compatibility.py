@@ -1,4 +1,3 @@
-from collections import Counter
 from collections.abc import Sequence
 
 from ._version import Comparator, Version, matches_requirement, parse_requirement
@@ -19,24 +18,29 @@ from .models.component import (
 def check(
     declarations: Sequence[ComponentDeclaration], diagnostics: Sequence[Diagnostic]
 ) -> CompatibilityReport:
-    provided: list[tuple[str, CapabilityDeclaration, Version | None]] = []
+    provided: list[tuple[str, int, CapabilityDeclaration, Version | None]] = []
     selectors: list[
-        tuple[str, bool, CapabilitySelectorDeclaration, list[Comparator] | None]
+        tuple[str, int, bool, CapabilitySelectorDeclaration, list[Comparator] | None]
     ] = []
-    claims: dict[str, list[str]] = {}
-    for component in declarations:
+    ids: dict[str, list[int]] = {}
+    claims: dict[str, tuple[list[str], list[int]]] = {}
+    for position, component in enumerate(declarations):
+        ids.setdefault(component.id, []).append(position)
         implicit = CapabilityDeclaration(id=component.id, version=component.version)
         for capability in [implicit, *(component.provides or [])]:
             version = capability.version
             provided.append(
                 (
                     component.id,
+                    position,
                     capability,
                     Version.parse(version) if version is not None else None,
                 )
             )
         for claim in dict.fromkeys(claim.id for claim in component.claims or []):
-            claims.setdefault(claim, []).append(component.id)
+            owners, positions = claims.setdefault(claim, ([], []))
+            owners.append(component.id)
+            positions.append(position)
         for conflict, entries in (
             (False, component.requires),
             (True, component.conflicts),
@@ -46,28 +50,30 @@ def check(
                 selectors.append(
                     (
                         component.id,
+                        position,
                         conflict,
                         selector,
                         parse_requirement(text) if text is not None else None,
                     )
                 )
     problems: list[CompatibilityProblem] = [
-        CompatibilityProblem_DuplicateComponent(id=id)
-        for id, count in sorted(
-            Counter(component.id for component in declarations).items(),
-            key=lambda item: item[0].encode(),
-        )
-        if count > 1
+        CompatibilityProblem_DuplicateComponent(id=id, declarations=positions)
+        for id, positions in sorted(ids.items(), key=lambda item: item[0].encode())
+        if len(positions) > 1
     ]
     problems.extend(
-        CompatibilityProblem_DuplicateClaim(id=id, components=owners)
-        for id, owners in sorted(claims.items(), key=lambda item: item[0].encode())
+        CompatibilityProblem_DuplicateClaim(
+            id=id, components=owners, declarations=positions
+        )
+        for id, (owners, positions) in sorted(
+            claims.items(), key=lambda item: item[0].encode()
+        )
         if len(owners) > 1
     )
-    for component_id, conflict, selector, requirement in selectors:
+    for component_id, position, conflict, selector, requirement in selectors:
         matches = [
-            (provider, capability)
-            for provider, capability, version in provided
+            (provider, provider_position, capability)
+            for provider, provider_position, capability, version in provided
             if capability.id == selector.id
             and (selector.value is None or selector.value == capability.value)
             and (
@@ -79,16 +85,18 @@ def check(
             problems.extend(
                 CompatibilityProblem_Conflict(
                     component=component_id,
+                    declaration=position,
                     selector=selector,
                     provider=provider,
+                    provider_declaration=provider_position,
                     capability=capability,
                 )
-                for provider, capability in matches
+                for provider, provider_position, capability in matches
             )
         elif not matches:
             problems.append(
                 CompatibilityProblem_UnsatisfiedRequirement(
-                    component=component_id, selector=selector
+                    component=component_id, declaration=position, selector=selector
                 )
             )
     return CompatibilityReport(

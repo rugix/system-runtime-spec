@@ -1,9 +1,12 @@
+use std::collections::HashMap;
+
 use sidex::types::{JsonValue, Map, Str};
 
 use crate::Records;
 use crate::records::{RecordModel, SPEC_VERSION, SUPPORTED_MAJOR, parse_spec_version, to_json};
 use crate::types::common::{Diagnostic, DiagnosticKind};
 use crate::types::component::ComponentDeclaration;
+use crate::types::filesystem::RecordPath;
 use crate::types::health::{HealthClockSample, HealthNode, HealthStatus};
 use crate::types::metric::{MetricDefinition, MetricSample};
 
@@ -51,7 +54,8 @@ impl Default for Parts {
 /// Records of a system with a clock sample, for sending them to another system.
 ///
 /// A snapshot contains the original records, so that the receiving system evaluates them as
-/// the sending system read them, including fields of newer minor versions.
+/// the sending system read them, including fields of newer minor versions. It also contains
+/// the paths of the records' files, if known, as informative data.
 ///
 /// ```
 /// use system_runtime_spec::{Parts, Records, Snapshot};
@@ -146,22 +150,38 @@ impl Snapshot {
         let mut insert = |field: &str, list: Vec<JsonValue>| {
             snapshot.insert(field.into(), list.into());
         };
+        let mut paths = Vec::new();
         if self.parts.components {
             insert(
                 "components",
-                originals::<ComponentDeclaration>(&self.records),
+                originals::<ComponentDeclaration>(&self.records, &mut paths),
             );
         }
         if self.parts.health {
-            insert("healthNodes", originals::<HealthNode>(&self.records));
-            insert("healthStatuses", originals::<HealthStatus>(&self.records));
-            insert("metrics", originals::<MetricDefinition>(&self.records));
-            insert("metricSamples", originals::<MetricSample>(&self.records));
+            insert(
+                "healthNodes",
+                originals::<HealthNode>(&self.records, &mut paths),
+            );
+            insert(
+                "healthStatuses",
+                originals::<HealthStatus>(&self.records, &mut paths),
+            );
+            insert(
+                "metrics",
+                originals::<MetricDefinition>(&self.records, &mut paths),
+            );
+            insert(
+                "metricSamples",
+                originals::<MetricSample>(&self.records, &mut paths),
+            );
         }
         if !self.records.diagnostics.is_empty() {
             let diagnostics: Vec<JsonValue> =
                 self.records.diagnostics.iter().map(to_json).collect();
             snapshot.insert("diagnostics".into(), diagnostics.into());
+        }
+        if !paths.is_empty() {
+            snapshot.insert("paths".into(), paths.into());
         }
         JsonValue::Map(snapshot)
     }
@@ -169,7 +189,8 @@ impl Snapshot {
     /// Decode a `RuntimeSnapshot`, applying the fallbacks to its diagnostics.
     ///
     /// Fail for snapshots of an unsupported version or with an invalid structure. Invalid
-    /// records are skipped with an error diagnostic, as when they are read from files.
+    /// records are skipped with an error diagnostic, as when they are read from files. Invalid
+    /// paths and paths that refer to no record are ignored.
     pub fn from_json(value: &JsonValue) -> Result<Self, SnapshotError> {
         let version = value.get("specVersion").and_then(JsonValue::as_str);
         if version.and_then(parse_spec_version).map(|(major, _)| major) != Some(SUPPORTED_MAJOR) {
@@ -189,11 +210,12 @@ impl Snapshot {
         for item in list(value, "diagnostics")? {
             records.push_diagnostic(read_diagnostic(item)?);
         }
-        push_all::<ComponentDeclaration>(&mut records, list(value, "components")?);
-        push_all::<HealthNode>(&mut records, list(value, "healthNodes")?);
-        push_all::<HealthStatus>(&mut records, list(value, "healthStatuses")?);
-        push_all::<MetricDefinition>(&mut records, list(value, "metrics")?);
-        push_all::<MetricSample>(&mut records, list(value, "metricSamples")?);
+        let mut paths = read_paths(list(value, "paths")?);
+        push_all::<ComponentDeclaration>(&mut records, list(value, "components")?, &mut paths);
+        push_all::<HealthNode>(&mut records, list(value, "healthNodes")?, &mut paths);
+        push_all::<HealthStatus>(&mut records, list(value, "healthStatuses")?, &mut paths);
+        push_all::<MetricDefinition>(&mut records, list(value, "metrics")?, &mut paths);
+        push_all::<MetricSample>(&mut records, list(value, "metricSamples")?, &mut paths);
         let parts = Parts {
             components: value.get("components").is_some(),
             health,
@@ -206,17 +228,38 @@ impl Snapshot {
     }
 }
 
-fn originals<T: RecordModel>(records: &Records) -> Vec<JsonValue> {
-    T::entries(records)
-        .iter()
-        .map(|record| record.json.clone())
-        .collect()
+/// Collect the original records of kind `T` and add their paths to `paths`.
+fn originals<T: RecordModel>(records: &Records, paths: &mut Vec<JsonValue>) -> Vec<JsonValue> {
+    let entries = T::entries(records);
+    for (index, record) in entries.iter().enumerate() {
+        if let Some(path) = &record.path {
+            let path = RecordPath::new(T::KIND, index, path.clone());
+            paths.push(to_json(&path));
+        }
+    }
+    entries.iter().map(|record| record.json.clone()).collect()
 }
 
-fn push_all<T: RecordModel>(records: &mut Records, items: Vec<JsonValue>) {
-    for item in items {
-        records.push_json::<T>(item);
+fn push_all<T: RecordModel>(
+    records: &mut Records,
+    items: Vec<JsonValue>,
+    paths: &mut HashMap<(DiagnosticKind, usize), String>,
+) {
+    for (index, item) in items.into_iter().enumerate() {
+        records.push_json_with_path::<T>(item, paths.remove(&(T::KIND, index)));
     }
+}
+
+/// Decode the paths of a snapshot, keeping the first path of each record and ignoring invalid
+/// entries.
+fn read_paths(items: Vec<JsonValue>) -> HashMap<(DiagnosticKind, usize), String> {
+    let mut paths = HashMap::new();
+    for item in items {
+        if let Ok(path) = sidex::formats::json::from_value::<RecordPath>(&item) {
+            paths.entry((path.kind, path.index)).or_insert(path.path);
+        }
+    }
+    paths
 }
 
 /// Decode a diagnostic, treating unknown kinds as `DirectoryConfig` and unknown severities as

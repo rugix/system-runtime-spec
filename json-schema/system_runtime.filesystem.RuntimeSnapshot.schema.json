@@ -45,6 +45,12 @@
       "items": {
         "$ref": "#/$defs/system_runtime.common.Diagnostic"
       }
+    },
+    "paths": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/system_runtime.filesystem.RecordPath"
+      }
     }
   },
   "required": [
@@ -196,6 +202,28 @@
       },
       "required": [
         "id"
+      ],
+      "unevaluatedProperties": false
+    },
+    "system_runtime.filesystem.RecordPath": {
+      "type": "object",
+      "description": "Path of the file from which a reader read a record of a snapshot.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/system_runtime.common.DiagnosticKind"
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "index",
+        "path"
       ],
       "unevaluatedProperties": false
     },

@@ -57,12 +57,14 @@ os             2.1      rugix.system          docker.compose 2.24  -
 
 `system-runtime components check` checks whether the components are compatible. With
 `--update`, it checks the composition after an update: the update's component declarations,
-read from the update's root directory, replace those of each `--owner`.
+read from the update's root directory, replace those of each `--owner`. The text output shows
+the files of the declarations that each problem concerns.
 
 ```console
 $ system-runtime components check --update /mnt/update --owner rugix.system
 The components are inconsistent.
 - app.telemetry requires docker.compose >=2.20,<3, which no component provides
+  declared in /var/lib/apps/telemetry/v2/components/app.json
 ```
 
 ## Health

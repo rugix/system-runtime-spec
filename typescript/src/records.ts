@@ -34,14 +34,32 @@ export class Records {
     this.pushJson(kind, record);
   }
 
-  /** Add a record given as JSON, such as a record received from another system. */
-  pushJson(kind: RecordModelKind, value: unknown): void {
+  /**
+   * Add a record given as JSON, such as a record received from another system.
+   *
+   * `path` is the path of the file from which the record was read, if known. The path is
+   * informative. Snapshots include it, and the diagnostic about an invalid record carries it.
+   */
+  pushJson(kind: RecordModelKind, value: unknown, path?: string): void {
+    let record: Record<unknown>;
     try {
-      (this.#records[kind] as Record<unknown>[]).push(decode(kind, value));
+      record = decode(kind, value);
     } catch (error) {
       if (!(error instanceof InvalidRecord)) throw error;
-      this.#diagnostics.push(diagnostic("Error", kind, error.message));
+      this.#diagnostics.push(diagnostic("Error", kind, error.message, path));
+      return;
     }
+    (this.#records[kind] as Record<unknown>[]).push(path === undefined ? record : { ...record, path });
+  }
+
+  /**
+   * Path of the file from which the record of `kind` at `index` was read, if known.
+   *
+   * The index is the position of the record in the list of its kind, such as a position in a
+   * compatibility report for component declarations.
+   */
+  path(kind: RecordModelKind, index: number): string | undefined {
+    return this.#records[kind][index]?.path;
   }
 
   /** Add a diagnostic, such as one that another reader reported. */
@@ -95,7 +113,8 @@ export class Records {
    *
    * The report contains the diagnostics about component declarations and directory
    * configurations. The composition is consistent if there are no problems and none of these
-   * diagnostics has the severity `Error`.
+   * diagnostics has the severity `Error`. Positions in problems are indices of `components`;
+   * `path` gives the paths of the declarations.
    */
   checkCompatibility(): CompatibilityReport {
     return check(this.components, this.#diagnosticsAbout(["ComponentDeclaration", "DirectoryConfig"]));

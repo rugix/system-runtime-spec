@@ -1,3 +1,5 @@
+import { builtins } from "@sidex/types";
+
 import type { Diagnostic } from "./generated/common.js";
 import type {
   CapabilityDeclaration, CapabilitySelectorDeclaration, CompatibilityProblem, CompatibilityReport,
@@ -23,48 +25,54 @@ function declared<T extends CapabilityDeclaration | CapabilitySelectorDeclaratio
 export function check(
   declarations: readonly ComponentDeclaration[], diagnostics: readonly Diagnostic[],
 ): CompatibilityReport {
-  const provided: [string, CapabilityDeclaration, Version | undefined][] = [];
-  const selectors: [string, boolean, CapabilitySelectorDeclaration, Requirement | undefined][] = [];
-  const ids = new Map<string, number>();
-  const claims = new Map<string, string[]>();
-  for (const component of declarations) {
+  type Idx = builtins.Idx;
+  const provided: [string, Idx, CapabilityDeclaration, Version | undefined][] = [];
+  const selectors: [string, Idx, boolean, CapabilitySelectorDeclaration, Requirement | undefined][] = [];
+  const ids = new Map<string, Idx[]>();
+  const claims = new Map<string, [string[], Idx[]]>();
+  for (const [index, component] of declarations.entries()) {
+    const position = builtins.Idx.fromNumber(index);
     const { id } = component;
-    ids.set(id, (ids.get(id) ?? 0) + 1);
+    ids.set(id, [...(ids.get(id) ?? []), position]);
     const implicit: CapabilityDeclaration = component.version === undefined ? { id } : { id, version: component.version };
     for (const capability of [implicit, ...(component.provides ?? [])]) {
       const version = capability.version === undefined ? undefined : parseVersion(capability.version);
-      provided.push([id, capability, version]);
+      provided.push([id, position, capability, version]);
     }
     for (const claim of new Set((component.claims ?? []).map((claim) => claim.id))) {
-      claims.set(claim, [...(claims.get(claim) ?? []), id]);
+      const [owners, positions] = claims.get(claim) ?? [[], []];
+      claims.set(claim, [[...owners, id], [...positions, position]]);
     }
     for (const [conflict, entries] of [[false, component.requires], [true, component.conflicts]] as const) {
       for (const selector of entries ?? []) {
         const requirement = selector.version === undefined ? undefined : parseRequirement(selector.version);
-        selectors.push([id, conflict, selector, requirement]);
+        selectors.push([id, position, conflict, selector, requirement]);
       }
     }
   }
   const problems: CompatibilityProblem[] = [];
-  for (const [id, count] of [...ids].sort(([a], [b]) => byteOrder(a, b))) {
-    if (count > 1) problems.push({ problem: "DuplicateComponent", id });
+  for (const [id, positions] of [...ids].sort(([a], [b]) => byteOrder(a, b))) {
+    if (positions.length > 1) problems.push({ problem: "DuplicateComponent", id, declarations: positions });
   }
-  for (const [id, owners] of [...claims].sort(([a], [b]) => byteOrder(a, b))) {
-    if (owners.length > 1) problems.push({ problem: "DuplicateClaim", id, components: owners });
+  for (const [id, [owners, positions]] of [...claims].sort(([a], [b]) => byteOrder(a, b))) {
+    if (owners.length > 1) {
+      problems.push({ problem: "DuplicateClaim", id, components: owners, declarations: positions });
+    }
   }
-  for (const [component, conflict, selector, requirement] of selectors) {
-    const matches = provided.filter(([, capability, version]) =>
+  for (const [component, declaration, conflict, selector, requirement] of selectors) {
+    const matches = provided.filter(([, , capability, version]) =>
       capability.id === selector.id
       && (selector.value === undefined || selector.value === capability.value)
       && (requirement === undefined || (version !== undefined && matchesRequirement(requirement, version))));
     if (conflict) {
-      for (const [provider, capability] of matches) {
+      for (const [provider, providerDeclaration, capability] of matches) {
         problems.push({
-          problem: "Conflict", component, selector: declared(selector), provider, capability: declared(capability),
+          problem: "Conflict", component, declaration, selector: declared(selector), provider, providerDeclaration,
+          capability: declared(capability),
         });
       }
     } else if (matches.length === 0) {
-      problems.push({ problem: "UnsatisfiedRequirement", component, selector: declared(selector) });
+      problems.push({ problem: "UnsatisfiedRequirement", component, declaration, selector: declared(selector) });
     }
   }
   const consistent = problems.length === 0 && diagnostics.every((d) => d.severity !== "Error");

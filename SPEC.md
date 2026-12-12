@@ -506,6 +506,8 @@ variant CompatibilityProblem {
 record ComponentIdProblem {
     /// ID of the components.
     id: string,
+    /// Positions of the declarations with the ID, in ascending order.
+    declarations: [idx],
 }
 
 /// A resource that more than one component claims.
@@ -514,12 +516,16 @@ record ClaimProblem {
     id: string,
     /// IDs of the claiming components, in declaration order.
     components: [string],
+    /// Positions of the claiming declarations, in the order of `components`.
+    declarations: [idx],
 }
 
 /// A requirement that matches no capability.
 record SelectorProblem {
     /// ID of the requiring component.
     component: string,
+    /// Position of the requiring declaration.
+    declaration: idx,
     /// The requirement as declared.
     selector: CapabilitySelectorDeclaration,
 }
@@ -528,10 +534,14 @@ record SelectorProblem {
 record ConflictProblem {
     /// ID of the component declaring the conflict.
     component: string,
+    /// Position of the declaration with the conflict.
+    declaration: idx,
     /// The conflict as declared.
     selector: CapabilitySelectorDeclaration,
     /// ID of the component providing the capability.
     provider: string,
+    /// Position of the declaration providing the capability.
+    provider_declaration: idx,
     /// The matching capability as declared.
     capability: CapabilityDeclaration,
 }
@@ -551,6 +561,12 @@ a capability it matches. Problems MUST appear in this order:
 Problems contain the selectors and capabilities as declared, with the fields that the schema
 defines.
 
+Problems refer to component declarations by their _position_, the zero-based index of the
+declaration in the composition, counting only the declarations that the checker does not skip.
+Positions identify declarations even if several of them have the same ID, so that a tool can show
+where each one comes from, for example, with the paths of a snapshot
+([Section 11.1](#111-snapshots)).
+
 > **Example:** An app requires `{"id": "docker.compose", "version": ">=2.20,<3"}`. If an update of
 > the system image removes Docker Compose 2, the report of the candidate composition is:
 >
@@ -561,6 +577,7 @@ defines.
 >     {
 >       "problem": "UnsatisfiedRequirement",
 >       "component": "telemetry",
+>       "declaration": 0,
 >       "selector": { "id": "docker.compose", "version": ">=2.20,<3" }
 >     }
 >   ],
@@ -582,7 +599,8 @@ The candidate composition is built from the current composition:
 1. Remove the declarations with a replaced owner.
 2. Append the new declarations, in the order that the update supplies them.
 
-Its diagnostics are the current diagnostics and those about the new declarations. Because the
+Its diagnostics are the current diagnostics and those about the new declarations. Positions in the
+report of a candidate composition refer to the candidate composition. Because the
 remaining declarations keep their requirements, checking the candidate composition finds broken
 requirements before the update takes place. A fleet-management server can do so with the
 composition of a snapshot ([Section 11.1](#111-snapshots)) before it sends an update.
@@ -592,10 +610,10 @@ composition of a snapshot ([Section 11.1](#111-snapshots)) before it sends an up
 > owner; otherwise, its replacement duplicates its ID.
 
 > **Note:** If the current composition is already inconsistent, so is every candidate composition
-> that keeps its problems. A consumer can accept a candidate composition whose problems and error
-> diagnostics all occur in the current composition, provided that the update adds no diagnostics
-> about its own declarations, so that existing problems do not block updates that do not make them
-> worse.
+> that keeps its problems. A consumer can accept a candidate composition whose problems, compared
+> without their positions, and error diagnostics all occur in the current composition, provided
+> that the update adds no diagnostics about its own declarations, so that existing problems do not
+> block updates that do not make them worse.
 
 ## 8. Health
 
@@ -1309,7 +1327,8 @@ part. Invalid records do not override other records.
 
 A directory MAY be a symlink. A reader MUST resolve each directory to its physical location before
 traversing it, so that changing the symlink during traversal cannot mix files of two
-directories.
+directories. A reader MAY report the path of the file of each record, below the physical location
+of the directory through which it read the file.
 
 ### 10.4 Directory Configurations
 
@@ -1388,6 +1407,18 @@ record RuntimeSnapshot {
     metric_samples?: [MetricSample],
     /// Diagnostics about the included records and about directory configurations.
     diagnostics?: [Diagnostic],
+    /// Paths of the files from which the reader read the included records.
+    paths?: [RecordPath],
+}
+
+/// Path of the file from which a reader read a record of a snapshot.
+record RecordPath {
+    /// Kind of the record.
+    kind: DiagnosticKind,
+    /// Position of the record in the snapshot's list of records of its kind.
+    index: idx,
+    /// Path of the file.
+    path: string,
 }
 ```
 
@@ -1396,6 +1427,22 @@ after overrides ([Section 10.3](#103-reading)), and MUST include either all list
 or none. It MUST include the diagnostics of both severities that its reader reported about the
 included kinds of records and about directory configurations, and omits `diagnostics` if there are
 none.
+
+A writer MAY include the paths of the files from which its reader read the included records
+([Section 10.3](#103-reading)). Each entry of `paths` refers to a record by its kind and its
+zero-based index in the snapshot's list of records of that kind. Records that the reader did not
+read from a file have no path. The writer omits `paths` if it is empty.
+
+Paths are informative, for example, for showing where the declarations of a compatibility problem
+come from. Consumers MUST NOT derive anything from a path, such as the owner of a record, and paths
+MUST NOT affect any results. A reader of a snapshot ignores entries of `paths` that it cannot
+decode and entries that refer to no record of the snapshot, such as entries of the kind
+`DirectoryConfig` or with an index beyond the end of the list. If several entries refer to the same
+record, it uses the first.
+
+> **Note:** Positions in compatibility reports ([Section 7.5](#75-compatibility-reports)) count only
+> the declarations that the checker does not skip. If a snapshot contains invalid declarations, a
+> position can therefore differ from the index of the declaration in the snapshot.
 
 A snapshot MUST contain the original records. A system that relays a snapshot is a writer of it
 and MUST NOT change it, in particular not the observation times or validity durations.
@@ -1480,9 +1527,10 @@ diagnostic.
 has checked it. Readers SHOULD traverse directories relative to open file descriptors and open
 entries without following symlinks, for example, with `openat` and `O_NOFOLLOW` on Linux.
 
-**Transport.** Snapshots reveal information about a device. Writers SHOULD NOT put secrets into
-records. Systems that send snapshots SHOULD protect their integrity and confidentiality and
-authenticate the sending device, for example, with TLS.
+**Transport.** Snapshots reveal information about a device. Paths in snapshots reveal the layout of
+its filesystem, such as the names of installed apps. Writers SHOULD NOT put secrets into records.
+Systems that send snapshots SHOULD protect their integrity and confidentiality and authenticate
+the sending device, for example, with TLS.
 
 **Display.** Consumers SHOULD treat labels and messages as untrusted text when they display
 them.

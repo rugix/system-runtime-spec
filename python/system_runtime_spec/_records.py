@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterable
+from dataclasses import replace
 from typing import Any, cast
 
 import pydantic
@@ -63,15 +64,23 @@ class Records:
         """Add a record given as a model."""
         self.push_json(type(record), to_json(record))
 
-    def push_json(self, model: type[RecordModel], value: Json) -> None:
+    def push_json(
+        self, model: type[RecordModel], value: Json, *, path: str | None = None
+    ) -> None:
         """Add a record given as JSON, such as a record received from another system.
 
-        `model` is the model of the record, such as `HealthStatus`.
+        `model` is the model of the record, such as `HealthStatus`. `path` is the path
+        of the file from which the record was read, if known. The path is informative.
+        Snapshots include it, and the diagnostic about an invalid record carries it.
         """
         try:
-            self._add(decode(model, value))
+            record = decode(model, value)
         except InvalidRecord as error:
-            self._diagnostics.append(diagnostic("Error", KINDS[model], str(error)))
+            self._diagnostics.append(
+                diagnostic("Error", KINDS[model], str(error), path)
+            )
+        else:
+            self._add(replace(record, path=path))
 
     def push_diagnostic(self, diagnostic: Diagnostic) -> None:
         """Add a diagnostic, such as one that another reader reported."""
@@ -112,6 +121,16 @@ class Records:
         """Metric samples, in the order in which they were added."""
         return self._values("MetricSample")
 
+    def path(self, model: type[RecordModel], index: int) -> str | None:
+        """Path of the file from which the record of `model` at `index` was read.
+
+        The index is the position of the record in the list of its kind, such as a
+        position in a compatibility report for component declarations. Returns `None`
+        if the path is not known.
+        """
+        records = self._records[KINDS[model]]
+        return records[index].path if 0 <= index < len(records) else None
+
     @property
     def diagnostics(self) -> tuple[Diagnostic, ...]:
         """Diagnostics about the records and about directory configurations."""
@@ -122,7 +141,8 @@ class Records:
 
         The report contains the diagnostics about component declarations and directory
         configurations. The composition is consistent if there are no problems and none
-        of these diagnostics has the severity `Error`.
+        of these diagnostics has the severity `Error`. Positions in problems are
+        indices of `components`; `path` gives the paths of the declarations.
         """
         return _compatibility.check(
             self.components,

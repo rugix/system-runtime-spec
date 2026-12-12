@@ -46,3 +46,13 @@ class RuntimeSnapshot(_sidex.Model):
     metrics: list[_schema_metric.MetricDefinition] | None = pydantic.Field(default=None, description="Metric definitions.")
     metric_samples: list[_schema_metric.MetricSample] | None = pydantic.Field(default=None, description="Metric samples.", validation_alias="metricSamples", serialization_alias="metricSamples")
     diagnostics: list[_schema_common.Diagnostic] | None = pydantic.Field(default=None, description="Diagnostics about the included records and about directory configurations.")
+    paths: list[RecordPath] | None = pydantic.Field(default=None, description="Paths of the files from which the reader read the included records.")
+
+
+class RecordPath(_sidex.Model):
+    """Path of the file from which a reader read a record of a snapshot."""
+    model_config = pydantic.ConfigDict(populate_by_name=True, serialize_by_alias=True, defer_build=True)
+
+    kind: _schema_common.DiagnosticKind = pydantic.Field(description="Kind of the record.")
+    index: _sidex.Idx = pydantic.Field(description="Position of the record in the snapshot's list of records of its kind.")
+    path: str = pydantic.Field(description="Path of the file.")
