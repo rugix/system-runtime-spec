@@ -272,6 +272,20 @@ pub struct Record<T> {
     pub(crate) unsupported_parents: BTreeSet<String>,
     /// Path of the file from which the record was read, if known.
     pub(crate) path: Option<String>,
+    /// Level of the directory from which the record was read, or the lowest level.
+    pub(crate) level: Level,
+}
+
+/// Levels of directories, whose records override those of lower levels.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Level {
+    /// Directories below `/usr/lib` and those that directory configurations add.
+    #[default]
+    Lib,
+    /// Directories below `/run`.
+    Run,
+    /// Directories below `/etc`.
+    Etc,
 }
 
 pub(crate) fn parse_spec_version(text: &str) -> Option<(u64, u64)> {
@@ -405,6 +419,7 @@ pub(crate) fn decode<T: sidex::Decode>(
         unsupported,
         unsupported_parents,
         path: None,
+        level: Level::default(),
     })
 }
 
@@ -480,7 +495,7 @@ fn validate(kind: DiagnosticKind, record: &JsonValue) -> Result<(), String> {
                 check_capability(selector, false)?;
             }
             if let Some(version) = get(record, "version").and_then(JsonValue::as_str) {
-                Version::parse(version).map_err(|error| error.to_string())?;
+                Version::parse(version).map_err(|error| format!("invalid version: {error}"))?;
             }
         }
         DiagnosticKind::HealthNode => {
@@ -536,17 +551,18 @@ fn validate(kind: DiagnosticKind, record: &JsonValue) -> Result<(), String> {
 
 fn check_capability(value: &JsonValue, provided: bool) -> Result<(), String> {
     check_id(get(value, "id"), "capability ID")?;
+    let id = get(value, "id").expect("decoded");
     if get(value, "version").is_some() && get(value, "value").is_some() {
-        return Err(format!(
-            "capability {} has both version and value",
-            get(value, "id").expect("decoded")
-        ));
+        return Err(format!("capability {id} has both version and value"));
     }
     if let Some(text) = get(value, "version").and_then(JsonValue::as_str) {
         if provided {
-            Version::parse(text).map_err(|error| error.to_string())?;
+            Version::parse(text)
+                .map_err(|error| format!("invalid version of capability {id}: {error}"))?;
         } else {
-            VersionReq::parse(text).map_err(|error| error.to_string())?;
+            VersionReq::parse(text).map_err(|error| {
+                format!("invalid version requirement for capability {id}: {error}")
+            })?;
         }
     }
     Ok(())

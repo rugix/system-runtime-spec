@@ -6,6 +6,7 @@ use std::fmt::Write;
 
 use clap::{Args, Subcommand};
 use reportify::{Report, bail};
+use system_runtime_spec::types::common::{DiagnosticKind, Severity};
 use system_runtime_spec::types::health::{Answer, HealthNodeResult, HealthProblem, HealthReport};
 use system_runtime_spec::{HealthEvaluationOptions, HealthIssue, HealthState, Records};
 
@@ -98,17 +99,25 @@ fn check(
     options: &Options,
 ) -> Result<Outcome, Report<CliError>> {
     let result = Tree::new(report).find(node)?;
-    let value = if usable {
+    let evaluated = if usable {
         result.usable
     } else {
         result.healthy
+    };
+    let uncertain = evaluated == Answer::Yes && skipped_inputs(report);
+    let value = if uncertain {
+        Answer::Unknown
+    } else {
+        evaluated
     };
     print_diagnostics(&report.diagnostics);
     if options.json {
         print_json(result)?;
     } else {
         let mut output = format!("{}\n", answer(value));
-        if value != Answer::Yes {
+        if uncertain {
+            output.push_str("- records were skipped because of errors\n");
+        } else if value != Answer::Yes {
             for issue in records.health_issues(report, Some(node)) {
                 let state = match issue.state() {
                     HealthState::Unhealthy => "unhealthy",
@@ -129,6 +138,17 @@ fn check(
         Answer::Yes => Outcome::Positive,
         Answer::No => Outcome::Negative,
         Answer::Unknown => Outcome::Unknown,
+    })
+}
+
+/// Whether the report lacks nodes or directories that could have provided further inputs.
+fn skipped_inputs(report: &HealthReport) -> bool {
+    report.diagnostics.iter().any(|diagnostic| {
+        diagnostic.severity == Severity::Error
+            && matches!(
+                diagnostic.kind,
+                DiagnosticKind::HealthNode | DiagnosticKind::DirectoryConfig
+            )
     })
 }
 

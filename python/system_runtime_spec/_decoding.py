@@ -68,6 +68,8 @@ class Record[M: pydantic.BaseModel]:
     unsupported_parents: frozenset[str] = field(default_factory=frozenset)
     path: str | None = None
     """Path of the file from which the record was read, if known."""
+    level: int = 0
+    """Level of the directory from which the record was read, or the lowest level."""
 
 
 def to_json(model: pydantic.BaseModel) -> Json:

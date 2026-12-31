@@ -1,10 +1,19 @@
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use anyver::{Version, VersionReq};
 
 use crate::Records;
+use crate::records::sealed::Storage;
+use crate::records::{Level, Record};
 use crate::types::common::{Diagnostic, DiagnosticKind, Severity};
 use crate::types::component::*;
+
+/// Kinds of the diagnostics that affect whether a composition is consistent.
+const COMPOSITION_KINDS: [DiagnosticKind; 2] = [
+    DiagnosticKind::ComponentDeclaration,
+    DiagnosticKind::DirectoryConfig,
+];
 
 impl Records {
     /// Check the composition of the component declarations.
@@ -15,15 +24,12 @@ impl Records {
     /// [`Records::components`]; [`Records::path`] gives the paths of the declarations.
     #[tracing::instrument(level = "debug", skip_all, fields(components = self.components.len()))]
     pub fn check_compatibility(&self) -> CompatibilityReport {
-        let diagnostics = self.diagnostics_about(&[
-            DiagnosticKind::ComponentDeclaration,
-            DiagnosticKind::DirectoryConfig,
-        ]);
+        let diagnostics = self.diagnostics_about(&COMPOSITION_KINDS);
         let declarations: Vec<&ComponentDeclaration> = self.components().collect();
         check(&declarations, diagnostics)
     }
 
-    /// Build the candidate composition of an update.
+    /// Build the candidate composition of an update that replaces the declarations of owners.
     ///
     /// The update replaces all component declarations of `owners` with the component
     /// declarations of `update`. A new declaration without a replaced owner is skipped with an
@@ -74,6 +80,59 @@ impl Records {
                 ));
             }
         }
+        candidate
+    }
+
+    /// Build the candidate composition of an update that replaces files.
+    ///
+    /// Use it to check an update on the system that installs it. `replaced` states for the
+    /// path of a file or directory whether the update replaces or removes it. The candidate
+    /// has the current records and diagnostics, except for the component declarations from
+    /// replaced files and the diagnostics about these files. It also has the component
+    /// declarations of `update` and the diagnostics about them. New declarations have the
+    /// lowest level, so a remaining declaration from `/etc` or `/run` overrides a new one
+    /// with the same ID and owner.
+    ///
+    /// ```
+    /// use system_runtime_spec::Records;
+    /// use system_runtime_spec::types::component::ComponentDeclaration;
+    ///
+    /// let records = Records::discover("/");
+    /// let mut update = Records::new();
+    /// update.push(ComponentDeclaration::new("os").with_version(Some("2.0".into())));
+    /// let candidate = records.with_replaced_files(|path| path.starts_with("/usr"), &update);
+    /// # assert_eq!(candidate.components().last().unwrap().version.as_deref(), Some("2.0"));
+    /// ```
+    pub fn with_replaced_files(
+        &self,
+        replaced: impl Fn(&Path) -> bool,
+        update: &Records,
+    ) -> Records {
+        let remains = |path: &Option<String>| {
+            path.as_deref()
+                .is_none_or(|path| !replaced(Path::new(path)))
+        };
+        let mut candidate = self.clone();
+        candidate.components.retain(|record| remains(&record.path));
+        candidate.diagnostics.retain(|diagnostic| {
+            !COMPOSITION_KINDS.contains(&diagnostic.kind) || remains(&diagnostic.path)
+        });
+        candidate
+            .diagnostics
+            .extend(update.diagnostics_about(&[DiagnosticKind::ComponentDeclaration]));
+        let new = update.components.iter().filter(|record| {
+            !candidate.components.iter().any(|remaining| {
+                remaining.level > Level::default()
+                    && remaining.value.override_key() == record.value.override_key()
+            })
+        });
+        let new: Vec<_> = new
+            .map(|record| Record {
+                level: Level::default(),
+                ..record.clone()
+            })
+            .collect();
+        candidate.components.extend(new);
         candidate
     }
 }

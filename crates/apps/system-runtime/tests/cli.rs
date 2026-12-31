@@ -143,6 +143,21 @@ fn health_check_exit_codes() {
     assert_eq!(code(&["missing"]), Some(3));
 }
 
+/// Reports unknown instead of yes if a skipped node could have been an input, and keeps no.
+#[test]
+fn health_check_skipped_node() {
+    let system = System::new();
+    system.write("usr/lib/system-runtime/health/nodes/broken.json", "{");
+    let usable = system.run(&["health", "check", "app", "--usable"]);
+    assert_eq!(usable.status.code(), Some(2));
+    assert_eq!(
+        String::from_utf8(usable.stdout).unwrap(),
+        "unknown\n- records were skipped because of errors\n"
+    );
+    let healthy = system.run(&["health", "check", "app"]);
+    assert_eq!(healthy.status.code(), Some(1));
+}
+
 /// Prints issues for no and unknown answers in text and returns the node result in JSON.
 #[test]
 fn health_check_issues() {

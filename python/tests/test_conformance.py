@@ -184,3 +184,12 @@ def test_discovery(tmp_path: Path) -> None:
         key=lambda d: (d["path"], d["kind"], d["severity"]),
     )
     assert found == expected["diagnostics"]
+
+    update = spec["update"]
+    replaced = Path(real) / update["replace"]
+    candidate = discovered.with_replaced_files(
+        lambda path: path.is_relative_to(replaced),
+        records({"components": update["new"]}),
+    )
+    assert originals(candidate)["components"] == update["candidate"]
+    assert brief(candidate.check_compatibility()) == update["report"]

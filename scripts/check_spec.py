@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 QUOTE = re.compile(r"^```sidex\n(.*?)^```", re.MULTILINE | re.DOTALL)
 # Attributes for the Rust code generator do not concern readers of the specification.
 RUST_ATTRIBUTE = re.compile(r"^#\[rust\(.*\)\]\n", re.MULTILINE)
-HEADER = re.compile(r"^Version ([0-9]+\.[0-9]+)( \(draft\))?$", re.MULTILINE)
+HEADER = re.compile(r"^Version ([0-9]+\.[0-9]+)( \(draft [1-9][0-9]*\))?$", re.MULTILINE)
 # The constant through which each implementation states the spec version it implements.
 SPEC_VERSION_CONSTANTS = {
     "crates/libs/system-runtime/src/records.rs": re.compile(
@@ -35,7 +35,7 @@ def check_spec(spec: str, schemas: list[str]) -> list[str]:
 
 
 def check_spec_version(root: Path) -> str:
-    """Return the spec version of SPEC.md, such as `1.0 (draft)`, if all parts agree."""
+    """Return the spec version of SPEC.md, such as `1.0 (draft 4)`, if all parts agree."""
     header = HEADER.search((root / "SPEC.md").read_text())
     if header is None:
         raise ValueError("SPEC.md must state its version as `Version X.Y`")
@@ -47,7 +47,10 @@ def check_spec_version(root: Path) -> str:
     bundle = tomllib.loads((root / "sidex.toml").read_text())["bundle"]["version"]
     if bundle != f"{version}.0":
         raise ValueError(f"Sidex bundle version must be {version}.0, got {bundle}")
-    return header[0].removeprefix("Version ")
+    stated = header[0].removeprefix("Version ")
+    if f"implements version {stated} of" not in (root / "README.md").read_text():
+        raise ValueError(f"README.md must state that the packages implement {stated}")
+    return stated
 
 
 def definitions(text: str) -> list[str]:

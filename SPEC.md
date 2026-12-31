@@ -1,6 +1,6 @@
 # System Runtime Specification
 
-Version 1.0 (draft)
+Version 1.0 (draft 4)
 
 The System Runtime Specification is a common format for describing a system's components and its
 health at runtime. A _system_ is everything that makes up a device, such as its system image, its
@@ -587,27 +587,42 @@ where each one comes from, for example, with the paths of a snapshot
 
 ### 7.6 Candidate Compositions
 
-A _candidate composition_ is the composition that would result from an update. An update replaces
-all declarations of one or more owners ([Section 4.3](#43-owners)): it names these owners and
-supplies new declarations, each of which MUST have one of them. A compatibility checker skips a new
-declaration that does not have a replaced owner and adds a diagnostic with the severity `Error` for
-it. An update that installs a new contributor replaces an owner that has no declarations yet, and
-an update that removes a contributor supplies no declarations for its owner.
+A _candidate composition_ is the composition that would result from an update. It is built from the
+current composition: an update removes declarations from it and appends new declarations, in the
+order that the update supplies them. Because the remaining declarations keep their requirements,
+checking the candidate composition finds broken requirements before the update takes place.
+Positions in the report of a candidate composition refer to the candidate composition.
 
-The candidate composition is built from the current composition:
+There are two ways to determine the declarations that an update removes:
 
-1. Remove the declarations with a replaced owner.
-2. Append the new declarations, in the order that the update supplies them.
+- **By owner:** The update names the owners ([Section 4.3](#43-owners)) whose declarations it
+  replaces, and removes all declarations with a replaced owner. Each new declaration MUST have a
+  replaced owner. A compatibility checker skips a new declaration that does not and adds a
+  diagnostic with the severity `Error` for it. The diagnostics of the candidate composition are the
+  current diagnostics and those about the new declarations.
 
-Its diagnostics are the current diagnostics and those about the new declarations. Positions in the
-report of a candidate composition refer to the candidate composition. Because the
-remaining declarations keep their requirements, checking the candidate composition finds broken
-requirements before the update takes place. A fleet-management server can do so with the
-composition of a snapshot ([Section 11.1](#111-snapshots)) before it sends an update.
+  This way works for every composition. A fleet-management server can use it with the composition
+  of a snapshot ([Section 11.1](#111-snapshots)) before it sends an update. An update that installs
+  a new contributor replaces an owner that has no declarations yet, and an update that removes a
+  contributor supplies no declarations for its owner.
 
-> **Note:** Declarations without an owner are never removed. This suits facts about the device
-> itself, such as the revision of its board. A declaration that is meant to be replaced needs an
-> owner; otherwise, its replacement duplicates its ID.
+- **By file:** A tool that installs updates knows which files an update replaces, for example, all
+  files of the system image. It MAY remove the declarations that a reader read from these files,
+  whatever their owners are. New declarations then need no particular owner. A new declaration is
+  skipped if a remaining declaration overrides it ([Section 10.3](#103-reading)). The diagnostics of
+  the candidate composition are those about the new declarations and the current diagnostics, except
+  for those about replaced files and directories.
+
+  This way requires access to the files of the system. It MUST NOT be used with the paths of a
+  snapshot, which are only informative.
+
+> **Note:** Replacing by owner never removes declarations without an owner. This suits facts about
+> the device itself, such as the revision of its board. A declaration that is meant to be replaced
+> this way needs an owner; otherwise, its replacement duplicates its ID.
+
+> **Note:** Replacing by file lets an update repair a system. If the current system image contains
+> an invalid declaration, the diagnostic about it does not carry over to the candidate composition of
+> an update that replaces the image.
 
 > **Note:** If the current composition is already inconsistent, so is every candidate composition
 > that keeps its problems. A consumer can accept a candidate composition whose problems, compared
@@ -1274,7 +1289,8 @@ added by directory configurations ([Section 10.4](#104-directory-configurations)
 ### 10.2 Files
 
 Each record is a regular file with the extension `.json` that contains exactly one record of the
-kind of its directory. The file name has no meaning.
+kind of its directory. Instead of the file, a directory can contain a symlink to it that has this
+extension. The file name has no meaning.
 
 A writer MUST write a file so that readers never see a partially written file. It SHOULD write the
 record to a temporary file in the same directory, whose name starts with `.` or has another
@@ -1294,19 +1310,19 @@ the configurations add for that kind, in the order in which it read the configur
 each directory depth-first, visiting the entries of a directory in the order of the bytes of their
 names and descending into a subdirectory when it visits it. While doing so, the reader:
 
-1. skips entries whose names start with `.`, and symlinks within a directory, whether they point
-   to files or to directories,
-2. reads every regular file with the extension `.json` and skips other files, and
+1. skips entries whose names start with `.`, and symlinks to directories within a directory,
+2. reads every regular file with the extension `.json` and every regular file to which a symlink
+   with this extension points, and skips other files, and
 3. reads each file at most once: a file whose canonical absolute path it has already read is
    skipped, even if another directory contains it. Different paths to the same file, such as hard
    links, count as different files.
 
 A reader MUST skip directories that do not exist, and entries that disappear between listing a
 directory and reading them. If a directory path exists but is not a directory or is a broken
-symlink, if a directory cannot be listed, or if a file cannot be read or does not contain a valid
-record, a reader MUST skip it and report a diagnostic with the severity `Error`
-([Section 5](#5-diagnostics)). A path whose existence cannot be determined is reported in the
-same way.
+symlink, if a directory cannot be listed, if a symlink with the extension `.json` is broken, or if a
+file cannot be read or does not contain a valid record, a reader MUST skip it and report a
+diagnostic with the severity `Error` ([Section 5](#5-diagnostics)). A path whose existence cannot be
+determined is reported in the same way.
 
 Each record has the level of the directory through which the reader read it. A file that the reader
 reaches through directories of several levels keeps the position of its first visit and has the
@@ -1328,7 +1344,8 @@ part. Invalid records do not override other records.
 A directory MAY be a symlink. A reader MUST resolve each directory to its physical location before
 traversing it, so that changing the symlink during traversal cannot mix files of two
 directories. A reader MAY report the path of the file of each record, below the physical location
-of the directory through which it read the file.
+of the directory through which it read the file. If it read the file through a symlink within the
+directory, this is the path of the symlink.
 
 ### 10.4 Directory Configurations
 
@@ -1519,13 +1536,26 @@ others, and, from a higher level, override the records of the system image. Owne
 mistakes, not attacks. Standard directories and added directories should therefore be writable only
 by privileged users and by the services that publish into them.
 
+**Compatibility checks.** A compatibility report relies on what components declare about
+themselves. It helps to avoid mistakes, such as installing an app without the runtime it needs, but
+it does not protect a system: an update can declare anything. Tools that install updates SHOULD
+verify the authenticity of updates and enforce protection against downgrades and against updates for
+other products independently of compatibility checks.
+
 **Resource limits.** Readers SHOULD limit the size of files, the number of files, the depth of
 directories, and the nesting of JSON values, and SHOULD skip what exceeds a limit and report a
 diagnostic.
 
-**Concurrent changes.** A writer can replace a file or a directory with a symlink after a reader
-has checked it. Readers SHOULD traverse directories relative to open file descriptors and open
-entries without following symlinks, for example, with `openat` and `O_NOFOLLOW` on Linux.
+**Symlinks.** Readers follow symlinks to files with their own privileges. A writer can therefore
+make a reader read a file that the writer cannot read itself. If the file contains a valid record,
+snapshots include it, and diagnostics can quote parts of other files. Readers SHOULD run with no
+more privileges than they need.
+
+**Concurrent changes.** A writer can replace a file or a directory after a reader has checked it.
+Readers SHOULD traverse directories relative to open file descriptors and without following
+symlinks, for example, with `openat` and `O_NOFOLLOW` on Linux. They SHOULD check that a file is
+regular after opening it, and open it such that this does not block if it is not, for example, with
+`O_NONBLOCK`.
 
 **Transport.** Snapshots reveal information about a device. Paths in snapshots reveal the layout of
 its filesystem, such as the names of installed apps. Writers SHOULD NOT put secrets into records.

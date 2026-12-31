@@ -9,6 +9,18 @@
       "target": "sub"
     },
     {
+      "path": "usr/lib/system-runtime/components/dangling.json",
+      "target": "missing"
+    },
+    {
+      "path": "usr/lib/system-runtime/components/masked.json",
+      "target": "/dev/null"
+    },
+    {
+      "path": "etc/system-runtime/components/gpu.json",
+      "target": "../../../opt/store/gpu-component"
+    },
+    {
       "path": "apps/demo/current",
       "target": "v2"
     },
@@ -40,6 +52,9 @@
       {
         "id": "board",
         "version": "4"
+      },
+      {
+        "id": "gpu"
       },
       {
         "id": "os",
@@ -140,16 +155,21 @@
       {
         "kind": "ComponentDeclaration",
         "index": 3,
-        "path": "etc/system-runtime/components/os.json"
+        "path": "etc/system-runtime/components/gpu.json"
       },
       {
         "kind": "ComponentDeclaration",
         "index": 4,
-        "path": "run/system-runtime/components/runtime.json"
+        "path": "etc/system-runtime/components/os.json"
       },
       {
         "kind": "ComponentDeclaration",
         "index": 5,
+        "path": "run/system-runtime/components/runtime.json"
+      },
+      {
+        "kind": "ComponentDeclaration",
+        "index": 6,
         "path": "apps/demo/v2/components/app.json"
       },
       {
@@ -217,8 +237,94 @@
       {
         "severity": "Error",
         "kind": "ComponentDeclaration",
+        "path": "usr/lib/system-runtime/components/dangling.json"
+      },
+      {
+        "severity": "Error",
+        "kind": "ComponentDeclaration",
         "path": "usr/lib/system-runtime/components/newer.json"
       }
     ]
+  },
+  "update": {
+    "replace": "usr",
+    "new": [
+      {
+        "id": "os",
+        "owner": "rugix.system",
+        "version": "2"
+      },
+      {
+        "id": "runtime",
+        "owner": "rugix.system",
+        "version": "3"
+      },
+      {
+        "id": "driver",
+        "version": "1"
+      }
+    ],
+    "candidate": [
+      {
+        "id": "board",
+        "version": "4"
+      },
+      {
+        "id": "gpu"
+      },
+      {
+        "id": "os",
+        "owner": "rugix.system",
+        "version": "1-patched"
+      },
+      {
+        "id": "runtime",
+        "owner": "other",
+        "version": "9"
+      },
+      {
+        "id": "app",
+        "owner": "rugix.apps.demo",
+        "version": "2",
+        "requires": [
+          {
+            "id": "runtime",
+            "version": ">=2"
+          }
+        ]
+      },
+      {
+        "id": "runtime",
+        "owner": "rugix.system",
+        "version": "3"
+      },
+      {
+        "id": "driver",
+        "version": "1"
+      }
+    ],
+    "report": {
+      "consistent": false,
+      "problems": [
+        {
+          "problem": "DuplicateComponent",
+          "id": "runtime",
+          "declarations": [
+            3,
+            5
+          ]
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "Error",
+          "kind": "ComponentDeclaration"
+        },
+        {
+          "severity": "Error",
+          "kind": "DirectoryConfig"
+        }
+      ]
+    }
   }
 }

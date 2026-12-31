@@ -379,4 +379,20 @@ fn discovery() {
         })
         .collect();
     assert_eq!(found, expected_diagnostics);
+
+    let update = spec.get("update").unwrap();
+    let replaced = real.join(string(update, "replace"));
+    let new = self::records(&JsonValue::from_iter([(
+        "components",
+        JsonValue::from(list(update, "new")),
+    )]));
+    let candidate = records.with_replaced_files(|path| path.starts_with(&replaced), &new);
+    assert_eq!(
+        originals(&candidate).get("components"),
+        update.get("candidate")
+    );
+    assert_eq!(
+        &brief(&candidate.check_compatibility()),
+        update.get("report").unwrap()
+    );
 }

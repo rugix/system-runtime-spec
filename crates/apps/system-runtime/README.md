@@ -177,4 +177,7 @@ such as `debug` for log messages on standard error.
 A failure is an invalid argument, a missing root directory, an unknown node, or a system state
 that cannot be read or written.
 `health check` reports _unknown_ when the evidence does not determine the answer, for
-example, because a service has not yet reported its status after boot.
+example, because a service has not yet reported its status after boot. It also reports _unknown_
+instead of _yes_ if a health node or directory configuration was skipped because of an error, as
+the skipped record could have made the node unhealthy. With `--json`, the printed result keeps the
+answers of the evaluated records, so use the exit code for the answer.

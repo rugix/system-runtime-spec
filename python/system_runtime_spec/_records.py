@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import replace
+from pathlib import Path
 from typing import Any, cast
 
 import pydantic
@@ -30,6 +31,11 @@ _HEALTH_KINDS: tuple[DiagnosticKind, ...] = (
     "MetricSample",
 )
 
+_COMPOSITION_KINDS: tuple[DiagnosticKind, ...] = (
+    "ComponentDeclaration",
+    "DirectoryConfig",
+)
+
 
 class Records:
     """The records of a system and the diagnostics about them.
@@ -53,6 +59,8 @@ class Records:
         Reads the standard directories and the directories that directory
         configurations add, and applies overrides. Files that cannot be read or do not
         contain a valid record are skipped with an error diagnostic.
+
+        Absolute symlinks are resolved on the running system, even if `root` is not `/`.
         """
         from ._discovery import discover
 
@@ -171,7 +179,7 @@ class Records:
         )
 
     def with_update(self, owners: Iterable[str], update: Records) -> Records:
-        """Build the candidate composition of an update.
+        """Build the candidate of an update that replaces the declarations of owners.
 
         The update replaces all component declarations of `owners` with the component
         declarations of `update`. A new declaration without a replaced owner is skipped
@@ -195,6 +203,40 @@ class Records:
                         "replaced owner",
                     )
                 )
+        return candidate
+
+    def with_replaced_files(
+        self, replaced: Callable[[Path], bool], update: Records
+    ) -> Records:
+        """Build the candidate composition of an update that replaces files.
+
+        Use it to check an update on the system that installs it. `replaced` states for
+        the path of a file or directory whether the update replaces or removes it. The
+        candidate has the current records and diagnostics, except for the component
+        declarations from replaced files and the diagnostics about these files. It also
+        has the component declarations of `update` and the diagnostics about them. New
+        declarations have the lowest level, so a remaining declaration from `/etc` or
+        `/run` overrides a new one with the same ID and owner.
+        """
+
+        def remains(path: str | None) -> bool:
+            return path is None or not replaced(Path(path))
+
+        candidate = self._copy()
+        components = candidate._records["ComponentDeclaration"]
+        components[:] = [r for r in components if remains(r.path)]
+        candidate._diagnostics = [
+            d
+            for d in candidate._diagnostics
+            if d.kind not in _COMPOSITION_KINDS or remains(d.path)
+        ]
+        candidate._diagnostics.extend(update._diagnostics_about("ComponentDeclaration"))
+        overriding = {(r.value.id, r.value.owner) for r in components if r.level > 0}
+        components.extend(
+            replace(record, level=0)
+            for record in update._records["ComponentDeclaration"]
+            if (record.value.id, record.value.owner) not in overriding
+        )
         return candidate
 
     def __eq__(self, other: object) -> bool:

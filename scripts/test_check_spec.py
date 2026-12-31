@@ -34,9 +34,10 @@ class SpecTests(unittest.TestCase):
 
     def test_spec_version(self) -> None:
         """Accept the repository's spec version and reject each part that differs."""
-        self.assertEqual(check_spec_version(ROOT), "1.0 (draft)")
+        self.assertEqual(check_spec_version(ROOT), "1.0 (draft 4)")
         changes = {
-            "SPEC.md": ("Version 1.0 (draft)", "Version 1.1 (draft)"),
+            "SPEC.md": ("Version 1.0 (draft 4)", "Version 1.1 (draft 4)"),
+            "README.md": ("implements version 1.0 (draft 4)", "implements version 1.0 (draft 3)"),
             "sidex.toml": ('version = "1.0.0"', 'version = "1.0.1"'),
             **{path: ('"1.0"', '"1.1"') for path in SPEC_VERSION_CONSTANTS},
         }
