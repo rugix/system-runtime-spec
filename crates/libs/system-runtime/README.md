@@ -9,7 +9,7 @@ compositions and updates, evaluates health, and sends records to other systems a
 
 ```toml
 [dependencies]
-system-runtime-spec = "0.3"
+system-runtime-spec = "0.4"
 sidex = "0.6.2"
 ```
 
@@ -142,6 +142,18 @@ update.push(
 );
 let candidate = records.with_update(&["rugix.system"], &update);
 println!("consistent: {}", candidate.check_compatibility().consistent);
+```
+
+A tool that installs the update knows which files it replaces. It can use `with_replaced_files`
+instead, which selects the declarations to replace by the paths of their files and accepts new
+declarations of any owner. An update that replaces an invalid file also removes the diagnostic
+about it:
+
+```rust,no_run
+# use system_runtime_spec::Records;
+# let records = Records::discover("/");
+# let update = Records::new();
+let candidate = records.with_replaced_files(|path| path.starts_with("/usr"), &update);
 ```
 
 Problems refer to declarations by their position in `components()`. `Records::path` returns the

@@ -107,18 +107,18 @@ class _Reader:
         for file in self.read(kind, _STANDARD[kind] + added):
             record = self.decode(model, file)
             if record is not None:
-                accepted.append((file.level, replace(record, path=str(file.path))))
+                accepted.append(replace(record, path=str(file.path), level=file.level))
         if model in _OVERRIDABLE:
             highest: dict[tuple[str, str | None], int] = {}
-            for level, record in accepted:
+            for record in accepted:
                 key = (record.value.id, record.value.owner)
-                highest[key] = max(highest.get(key, level), level)
+                highest[key] = max(highest.get(key, record.level), record.level)
             accepted = [
-                (level, record)
-                for level, record in accepted
-                if level == highest[(record.value.id, record.value.owner)]
+                record
+                for record in accepted
+                if record.level == highest[(record.value.id, record.value.owner)]
             ]
-        for _, record in accepted:
+        for record in accepted:
             self.records._add(record)
 
     def read(
@@ -179,10 +179,10 @@ class _Reader:
         return True
 
     def _list(self, kind: DiagnosticKind, directory: Path) -> list[tuple[Path, bool]]:
-        """List a directory in byte order, skipping hidden entries and symlinks.
+        """List a directory in byte order, skipping hidden and special entries.
 
         Return the paths of the entries and whether they are directories; regular files
-        are the entries that are no directories.
+        and symlinks are the entries that are no directories.
         """
         try:
             with os.scandir(directory) as entries:
@@ -199,7 +199,7 @@ class _Reader:
             try:
                 if child.is_dir(follow_symlinks=False):
                     result.append((Path(child.path), True))
-                elif child.is_file(follow_symlinks=False):
+                elif child.is_symlink() or child.is_file(follow_symlinks=False):
                     result.append((Path(child.path), False))
             except FileNotFoundError:
                 continue
@@ -241,14 +241,31 @@ class _Reader:
         for path, is_directory in self._list(kind, directory):
             if is_directory:
                 self._traverse(kind, path, files)
-            elif path.name.endswith(".json"):
+            elif path.name.endswith(".json") and self._is_file(kind, path):
                 files.append(path)
+
+    def _is_file(self, kind: DiagnosticKind, path: Path) -> bool:
+        """Check that a path is a regular file or a symlink to one; diagnose broken
+        symlinks."""
+        try:
+            return stat.S_ISREG(os.stat(path).st_mode)
+        except FileNotFoundError:
+            if not os.path.islink(path):
+                return False
+            message = "file is a broken symlink"
+        except OSError as error:
+            message = f"cannot resolve symlink: {error}"
+        self.report("Error", kind, message, path)
+        return False
 
     def _load(self, kind: DiagnosticKind, path: Path) -> tuple[bool, Json]:
         """Read a file that contains JSON; return whether it could be read."""
         try:
-            descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+            # Opening a FIFO that replaced the file must not block.
+            descriptor = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
             with os.fdopen(descriptor, "rb") as file:
+                if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                    raise OSError("not a regular file")
                 data = file.read()
         except FileNotFoundError:
             return False, None

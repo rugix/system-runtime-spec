@@ -54,8 +54,8 @@ class ReleaseTests(unittest.TestCase):
         release = plan_release(self.root, "2026.11.01.1")
         self.assertEqual(release.previous, "2026.11.01")
         self.assertEqual(release.published, {"pypi"})
-        notes = release_notes(release, "1.0 (draft)").splitlines()
-        self.assertEqual(notes[0], "Specification version 1.0 (draft).")
+        notes = release_notes(release, "1.0 (draft 4)").splitlines()
+        self.assertEqual(notes[0], "Specification version 1.0 (draft 4).")
         self.assertIn(
             "| Python | [9.0.0](https://pypi.org/project/system-runtime-spec/9.0.0/)"
             " | New |",

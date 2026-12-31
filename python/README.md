@@ -77,6 +77,21 @@ candidate = records.with_update(["rugix.system"], update)
 print("consistent:", candidate.check_compatibility().consistent)
 ```
 
+A tool that installs the update knows which files it replaces. It can use `with_replaced_files`
+instead, which selects the declarations to replace by the paths of their files and accepts new
+declarations of any owner. An update that replaces an invalid file also removes the diagnostic
+about it:
+
+```python
+from system_runtime_spec import Records
+
+records = Records.discover("/")
+update = Records()
+candidate = records.with_replaced_files(
+    lambda path: path.is_relative_to("/usr"), update
+)
+```
+
 Problems refer to declarations by their position in `components`. `Records.path` returns the path
 of the file that a declaration was read from, if known, for example, to show where the
 declarations of a problem come from. Discovery records the paths, snapshots carry them, and

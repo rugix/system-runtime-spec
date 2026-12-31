@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::fs::FileType;
 use std::io::Read;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
@@ -6,28 +7,23 @@ use std::path::{Path, PathBuf};
 use sidex::types::JsonValue;
 
 use crate::Records;
-use crate::records::{Record, RecordModel, decode};
+use crate::records::{Level, Record, RecordModel, decode};
 use crate::types::common::{Diagnostic, DiagnosticKind, Severity};
 use crate::types::component::ComponentDeclaration;
 use crate::types::filesystem::DirectoryConfig;
 use crate::types::health::{HealthNode, HealthStatus};
 use crate::types::metric::{MetricDefinition, MetricSample};
 
-/// Levels of directories; records of higher levels override those of lower levels.
-const LIB: u8 = 0;
-const RUN: u8 = 1;
-const ETC: u8 = 2;
-
-const PREFIXES: [(&str, u8); 3] = [
-    ("/usr/lib/system-runtime", LIB),
-    ("/etc/system-runtime", ETC),
-    ("/run/system-runtime", RUN),
+const PREFIXES: [(&str, Level); 3] = [
+    ("/usr/lib/system-runtime", Level::Lib),
+    ("/etc/system-runtime", Level::Etc),
+    ("/run/system-runtime", Level::Run),
 ];
 
 pub(crate) const STATUS_DIRECTORY: &str = "/run/system-runtime/health/status";
 pub(crate) const SAMPLE_DIRECTORY: &str = "/run/system-runtime/metrics/samples";
 
-fn standard(kind: DiagnosticKind) -> Vec<(String, u8)> {
+fn standard(kind: DiagnosticKind) -> Vec<(String, Level)> {
     let below = |suffix: &str| {
         PREFIXES
             .iter()
@@ -37,9 +33,9 @@ fn standard(kind: DiagnosticKind) -> Vec<(String, u8)> {
     match kind {
         DiagnosticKind::ComponentDeclaration => below("components"),
         DiagnosticKind::HealthNode => below("health/nodes"),
-        DiagnosticKind::HealthStatus => vec![(STATUS_DIRECTORY.into(), RUN)],
+        DiagnosticKind::HealthStatus => vec![(STATUS_DIRECTORY.into(), Level::Run)],
         DiagnosticKind::MetricDefinition => below("metrics/definitions"),
-        DiagnosticKind::MetricSample => vec![(SAMPLE_DIRECTORY.into(), RUN)],
+        DiagnosticKind::MetricSample => vec![(SAMPLE_DIRECTORY.into(), Level::Run)],
         DiagnosticKind::DirectoryConfig => below("directories"),
     }
 }
@@ -50,6 +46,8 @@ impl Records {
     /// Reads the standard directories and the directories that directory configurations add,
     /// and applies overrides. Files that cannot be read or do not contain a valid record are
     /// skipped with an error diagnostic.
+    ///
+    /// Absolute symlinks are resolved on the running system, even if `root` is not `/`.
     #[tracing::instrument(level = "debug", skip_all)]
     pub fn discover(root: impl AsRef<Path>) -> Self {
         let mut reader = Reader {
@@ -84,14 +82,14 @@ impl Records {
 
 struct File {
     path: PathBuf,
-    level: u8,
+    level: Level,
     json: JsonValue,
 }
 
-/// Directory or regular file in a directory whose name does not start with `.`.
+/// Directory, regular file, or symlink in a directory whose name does not start with `.`.
 struct Entry {
     path: PathBuf,
-    directory: bool,
+    file_type: FileType,
 }
 
 fn not_found(error: &std::io::Error) -> bool {
@@ -130,40 +128,41 @@ impl Reader {
 
     fn collect<T: RecordModel>(&mut self, added: Vec<String>) {
         let mut directories = standard(T::KIND);
-        directories.extend(added.into_iter().map(|path| (path, LIB)));
+        directories.extend(added.into_iter().map(|path| (path, Level::Lib)));
         let mut records = Vec::new();
         for file in self.read(T::KIND, &directories) {
             if let Some(mut record) = self.decode::<T>(T::KIND, &file) {
                 record.path = Some(file.path.display().to_string());
-                records.push((file.level, record));
+                record.level = file.level;
+                records.push(record);
             }
         }
         let mut highest = BTreeMap::new();
-        for (level, record) in &records {
+        for record in &records {
             if let Some(key) = record.value.override_key() {
-                let entry = highest.entry(key).or_insert(*level);
-                *entry = (*entry).max(*level);
+                let entry = highest.entry(key).or_insert(record.level);
+                *entry = (*entry).max(record.level);
             }
         }
         let keep: Vec<bool> = records
             .iter()
-            .map(|(level, record)| {
+            .map(|record| {
                 record
                     .value
                     .override_key()
-                    .is_none_or(|key| highest[&key] == *level)
+                    .is_none_or(|key| highest[&key] == record.level)
             })
             .collect();
         let entries = T::entries_mut(&mut self.records);
-        for ((_, record), keep) in records.into_iter().zip(keep) {
+        for (record, keep) in records.into_iter().zip(keep) {
             if keep {
                 entries.push(record);
             }
         }
     }
 
-    fn read(&mut self, kind: DiagnosticKind, directories: &[(String, u8)]) -> Vec<File> {
-        let mut files: Vec<(PathBuf, PathBuf, u8)> = Vec::new();
+    fn read(&mut self, kind: DiagnosticKind, directories: &[(String, Level)]) -> Vec<File> {
+        let mut files: Vec<(PathBuf, PathBuf, Level)> = Vec::new();
         for (directory, level) in directories {
             for source in self.expand(kind, directory) {
                 for path in self.walk(kind, &source) {
@@ -224,7 +223,7 @@ impl Reader {
         false
     }
 
-    /// List a directory in byte order, skipping hidden entries and symlinks.
+    /// List a directory in byte order, skipping hidden and special entries.
     fn list(&mut self, kind: DiagnosticKind, directory: &Path) -> Vec<Entry> {
         let entries = match std::fs::read_dir(directory) {
             Ok(entries) => entries,
@@ -258,10 +257,14 @@ impl Reader {
                 continue;
             }
             match entry.file_type() {
-                Ok(file_type) if file_type.is_dir() || file_type.is_file() => result.push(Entry {
-                    path: entry.path(),
-                    directory: file_type.is_dir(),
-                }),
+                Ok(file_type)
+                    if file_type.is_dir() || file_type.is_file() || file_type.is_symlink() =>
+                {
+                    result.push(Entry {
+                        path: entry.path(),
+                        file_type,
+                    });
+                }
                 Ok(_) => {}
                 Err(error) if not_found(&error) => {}
                 Err(error) => self.report(
@@ -297,7 +300,7 @@ impl Reader {
                     expanded.extend(
                         self.list(kind, &path)
                             .into_iter()
-                            .filter(|entry| entry.directory)
+                            .filter(|entry| entry.file_type.is_dir())
                             .map(|entry| entry.path),
                     );
                 }
@@ -321,25 +324,46 @@ impl Reader {
 
     fn traverse(&mut self, kind: DiagnosticKind, directory: &Path, files: &mut Vec<PathBuf>) {
         for entry in self.list(kind, directory) {
-            if entry.directory {
+            if entry.file_type.is_dir() {
                 self.traverse(kind, &entry.path, files);
             } else if entry
                 .path
                 .extension()
                 .is_some_and(|extension| extension == "json")
+                && (entry.file_type.is_file() || self.links_to_file(kind, &entry.path))
             {
                 files.push(entry.path);
             }
         }
     }
 
+    /// Check that a symlink points to a regular file; diagnose broken symlinks.
+    fn links_to_file(&mut self, kind: DiagnosticKind, path: &Path) -> bool {
+        let message = match std::fs::metadata(path) {
+            Ok(metadata) => return metadata.is_file(),
+            Err(error) if not_found(&error) => match std::fs::symlink_metadata(path) {
+                Err(error) if not_found(&error) => return false,
+                _ => "file is a broken symlink".to_owned(),
+            },
+            Err(error) => format!("cannot resolve symlink: {error}"),
+        };
+        self.report(Severity::Error, kind, message, path);
+        false
+    }
+
     fn load(&mut self, kind: DiagnosticKind, path: &Path) -> Option<JsonValue> {
         let mut text = Vec::new();
         let result = std::fs::OpenOptions::new()
             .read(true)
-            .custom_flags(rustix::fs::OFlags::NOFOLLOW.bits() as i32)
+            // Opening a FIFO that replaced the file must not block.
+            .custom_flags(rustix::fs::OFlags::NONBLOCK.bits() as i32)
             .open(path)
-            .and_then(|mut file| file.read_to_end(&mut text));
+            .and_then(|mut file| {
+                if !file.metadata()?.is_file() {
+                    return Err(std::io::Error::other("not a regular file"));
+                }
+                file.read_to_end(&mut text)
+            });
         match result {
             Ok(_) => {}
             Err(error) if not_found(&error) => return None,

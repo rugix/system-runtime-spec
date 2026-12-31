@@ -1,7 +1,8 @@
 # System Runtime Specification
 
 > [!IMPORTANT]
-> **Draft:** Version 1.0 of the specification is a draft and may still change incompatibly.
+> **Draft:** The specification is a draft of version 1.0, currently draft 4, and may still change
+> incompatibly.
 
 The System Runtime Specification is a common format for describing a system's components and its
 health at runtime. It is developed by the [Rugix](https://rugix.org) project, but does not depend
@@ -76,8 +77,8 @@ All three implementations are published as `system-runtime-spec`. They check com
 evaluate health, and create and read snapshots, which carry the records of a system so that
 another system can check or evaluate them. The Rust and Python implementations also discover
 records in the filesystem. Each package has its own version, independent of the specification's,
-and exports the version of the specification that it implements as `SPEC_VERSION`. Version 0.3
-of each package implements version 1.0 (draft) of the specification.
+and exports the version of the specification that it implements as `SPEC_VERSION`. Version 0.4
+of each package implements version 1.0 (draft 4) of the specification.
 
 | Language | Package | Documentation |
 | --- | --- | --- |

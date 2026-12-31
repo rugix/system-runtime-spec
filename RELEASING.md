@@ -4,7 +4,10 @@ The repository has three version lines:
 
 - **The specification** has a `MAJOR.MINOR` version, such as `1.0`, which changes only when the
   format changes. `SPEC.md` states it, `sidex.toml` uses it as the bundle version `MAJOR.MINOR.0`,
-  and each package exports it as `SPEC_VERSION`.
+  and each package exports it as `SPEC_VERSION`. While a version is a draft, `SPEC.md` and
+  `README.md` also state the number of the draft, such as `1.0 (draft 4)`. It increases with each
+  release that changes the requirements of the specification. Records and `SPEC_VERSION` don't
+  contain it, because `specVersion` consists of two numbers.
 - **The packages** have independent SemVer versions. The Rust crate, Python distribution, and npm
   package share the name `system-runtime-spec`. Rust and Python users import
   `system_runtime_spec`; TypeScript users import `system-runtime-spec`.
@@ -41,7 +44,7 @@ Bump the version of each package that changed since the previous release:
 - Python: `python/pyproject.toml`, under `project`.
 - TypeScript: `typescript/package.json`.
 
-A new specification version changes `SPEC.md`, the `bundle` version in `sidex.toml`, and
+A new draft changes `SPEC.md` and `README.md`. A new specification version changes `SPEC.md`, the `bundle` version in `sidex.toml`, and
 `SPEC_VERSION` in every package. `mise run check` verifies that they agree.
 
 Refresh the lockfiles and run the checks:
