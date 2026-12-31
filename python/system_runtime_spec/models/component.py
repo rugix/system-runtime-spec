@@ -68,6 +68,7 @@ class ComponentIdProblem(_sidex.Model):
     model_config = pydantic.ConfigDict(populate_by_name=True, serialize_by_alias=True, defer_build=True)
 
     id: str = pydantic.Field(description="ID of the components.")
+    declarations: list[_sidex.Idx] = pydantic.Field(description="Positions of the declarations with the ID, in ascending order.")
 
 
 class ClaimProblem(_sidex.Model):
@@ -76,6 +77,7 @@ class ClaimProblem(_sidex.Model):
 
     id: str = pydantic.Field(description="ID of the resource.")
     components: list[str] = pydantic.Field(description="IDs of the claiming components, in declaration order.")
+    declarations: list[_sidex.Idx] = pydantic.Field(description="Positions of the claiming declarations, in the order of `components`.")
 
 
 class SelectorProblem(_sidex.Model):
@@ -83,6 +85,7 @@ class SelectorProblem(_sidex.Model):
     model_config = pydantic.ConfigDict(populate_by_name=True, serialize_by_alias=True, defer_build=True)
 
     component: str = pydantic.Field(description="ID of the requiring component.")
+    declaration: _sidex.Idx = pydantic.Field(description="Position of the requiring declaration.")
     selector: CapabilitySelectorDeclaration = pydantic.Field(description="The requirement as declared.")
 
 
@@ -91,8 +94,10 @@ class ConflictProblem(_sidex.Model):
     model_config = pydantic.ConfigDict(populate_by_name=True, serialize_by_alias=True, defer_build=True)
 
     component: str = pydantic.Field(description="ID of the component declaring the conflict.")
+    declaration: _sidex.Idx = pydantic.Field(description="Position of the declaration with the conflict.")
     selector: CapabilitySelectorDeclaration = pydantic.Field(description="The conflict as declared.")
     provider: str = pydantic.Field(description="ID of the component providing the capability.")
+    provider_declaration: _sidex.Idx = pydantic.Field(description="Position of the declaration providing the capability.", validation_alias="providerDeclaration", serialization_alias="providerDeclaration")
     capability: CapabilityDeclaration = pydantic.Field(description="The matching capability as declared.")
 
 
@@ -101,8 +106,9 @@ class CompatibilityProblem_DuplicateComponent(_sidex.Model):
 
     problem: Literal["DuplicateComponent"] = "DuplicateComponent"
     id: str = pydantic.Field(description="ID of the components.")
+    declarations: list[_sidex.Idx] = pydantic.Field(description="Positions of the declarations with the ID, in ascending order.")
     def payload(self) -> "ComponentIdProblem":
-        return ComponentIdProblem(id=self.id)
+        return ComponentIdProblem(id=self.id, declarations=self.declarations)
 
 
 class CompatibilityProblem_DuplicateClaim(_sidex.Model):
@@ -111,8 +117,9 @@ class CompatibilityProblem_DuplicateClaim(_sidex.Model):
     problem: Literal["DuplicateClaim"] = "DuplicateClaim"
     id: str = pydantic.Field(description="ID of the resource.")
     components: list[str] = pydantic.Field(description="IDs of the claiming components, in declaration order.")
+    declarations: list[_sidex.Idx] = pydantic.Field(description="Positions of the claiming declarations, in the order of `components`.")
     def payload(self) -> "ClaimProblem":
-        return ClaimProblem(id=self.id, components=self.components)
+        return ClaimProblem(id=self.id, components=self.components, declarations=self.declarations)
 
 
 class CompatibilityProblem_UnsatisfiedRequirement(_sidex.Model):
@@ -120,9 +127,10 @@ class CompatibilityProblem_UnsatisfiedRequirement(_sidex.Model):
 
     problem: Literal["UnsatisfiedRequirement"] = "UnsatisfiedRequirement"
     component: str = pydantic.Field(description="ID of the requiring component.")
+    declaration: _sidex.Idx = pydantic.Field(description="Position of the requiring declaration.")
     selector: CapabilitySelectorDeclaration = pydantic.Field(description="The requirement as declared.")
     def payload(self) -> "SelectorProblem":
-        return SelectorProblem(component=self.component, selector=self.selector)
+        return SelectorProblem(component=self.component, declaration=self.declaration, selector=self.selector)
 
 
 class CompatibilityProblem_Conflict(_sidex.Model):
@@ -130,11 +138,13 @@ class CompatibilityProblem_Conflict(_sidex.Model):
 
     problem: Literal["Conflict"] = "Conflict"
     component: str = pydantic.Field(description="ID of the component declaring the conflict.")
+    declaration: _sidex.Idx = pydantic.Field(description="Position of the declaration with the conflict.")
     selector: CapabilitySelectorDeclaration = pydantic.Field(description="The conflict as declared.")
     provider: str = pydantic.Field(description="ID of the component providing the capability.")
+    provider_declaration: _sidex.Idx = pydantic.Field(description="Position of the declaration providing the capability.", validation_alias="providerDeclaration", serialization_alias="providerDeclaration")
     capability: CapabilityDeclaration = pydantic.Field(description="The matching capability as declared.")
     def payload(self) -> "ConflictProblem":
-        return ConflictProblem(component=self.component, selector=self.selector, provider=self.provider, capability=self.capability)
+        return ConflictProblem(component=self.component, declaration=self.declaration, selector=self.selector, provider=self.provider, provider_declaration=self.provider_declaration, capability=self.capability)
 
 
 # A violated constraint.

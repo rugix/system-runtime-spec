@@ -79,6 +79,8 @@ variant CompatibilityProblem {
 record ComponentIdProblem {
     /// ID of the components.
     id: string,
+    /// Positions of the declarations with the ID, in ascending order.
+    declarations: [idx],
 }
 
 /// A resource that more than one component claims.
@@ -87,12 +89,16 @@ record ClaimProblem {
     id: string,
     /// IDs of the claiming components, in declaration order.
     components: [string],
+    /// Positions of the claiming declarations, in the order of `components`.
+    declarations: [idx],
 }
 
 /// A requirement that matches no capability.
 record SelectorProblem {
     /// ID of the requiring component.
     component: string,
+    /// Position of the requiring declaration.
+    declaration: idx,
     /// The requirement as declared.
     selector: CapabilitySelectorDeclaration,
 }
@@ -101,10 +107,14 @@ record SelectorProblem {
 record ConflictProblem {
     /// ID of the component declaring the conflict.
     component: string,
+    /// Position of the declaration with the conflict.
+    declaration: idx,
     /// The conflict as declared.
     selector: CapabilitySelectorDeclaration,
     /// ID of the component providing the capability.
     provider: string,
+    /// Position of the declaration providing the capability.
+    provider_declaration: idx,
     /// The matching capability as declared.
     capability: CapabilityDeclaration,
 }

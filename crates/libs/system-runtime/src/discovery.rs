@@ -133,7 +133,8 @@ impl Reader {
         directories.extend(added.into_iter().map(|path| (path, LIB)));
         let mut records = Vec::new();
         for file in self.read(T::KIND, &directories) {
-            if let Some(record) = self.decode::<T>(T::KIND, &file) {
+            if let Some(mut record) = self.decode::<T>(T::KIND, &file) {
+                record.path = Some(file.path.display().to_string());
                 records.push((file.level, record));
             }
         }

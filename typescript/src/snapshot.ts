@@ -1,6 +1,8 @@
+import { builtins } from "@sidex/types";
+
 import { KINDS, type RecordModelKind, SPEC_VERSION, SUPPORTED_MAJOR, isObject, parseSpecVersion } from "./decoding.js";
 import { Diagnostic } from "./generated/common.js";
-import type { RuntimeSnapshot } from "./generated/filesystem.js";
+import { RecordPath, type RuntimeSnapshot } from "./generated/filesystem.js";
 import { HealthClockSample } from "./generated/health.js";
 import { Records } from "./records.js";
 
@@ -30,8 +32,9 @@ export class SnapshotError extends Error {
  * Records of a system with a clock sample, for sending them to another system.
  *
  * A snapshot contains the original records, so that the receiving system evaluates them as the
- * sending system read them, including fields of newer minor versions. `JSON.stringify` encodes it
- * as a `RuntimeSnapshot`.
+ * sending system read them, including fields of newer minor versions. It also contains the paths
+ * of the records' files, if known, as informative data. `JSON.stringify` encodes it as a
+ * `RuntimeSnapshot`.
  */
 export class Snapshot {
   /** Records of the snapshot; the lists of parts it does not include are empty. */
@@ -55,12 +58,19 @@ export class Snapshot {
   /** Encode the snapshot as a `RuntimeSnapshot`. */
   toJSON(): RuntimeSnapshot {
     const snapshot: { [key: string]: unknown } = { specVersion: SPEC_VERSION, clock: this.clock };
+    const paths: RecordPath[] = [];
     for (const [name, kind] of LISTS) {
       if (name === "components" ? this.parts.components : this.parts.health) {
-        snapshot[name] = this.records.originals(kind);
+        const originals = this.records.originals(kind);
+        snapshot[name] = originals;
+        for (let index = 0; index < originals.length; index++) {
+          const path = this.records.path(kind, index);
+          if (path !== undefined) paths.push({ kind, index: builtins.Idx.fromNumber(index), path });
+        }
       }
     }
     if (this.records.diagnostics.length > 0) snapshot.diagnostics = [...this.records.diagnostics];
+    if (paths.length > 0) snapshot.paths = paths;
     return snapshot as RuntimeSnapshot;
   }
 
@@ -69,6 +79,7 @@ export class Snapshot {
    *
    * Throw a `SnapshotError` for snapshots of an unsupported version or with an invalid structure.
    * Invalid records are skipped with an error diagnostic, as when they are read from files.
+   * Invalid paths and paths that refer to no record are ignored.
    */
   static fromJSON(value: unknown): Snapshot {
     if (!isObject(value)) throw new SnapshotError("snapshot is not an object");
@@ -91,8 +102,11 @@ export class Snapshot {
     };
     const records = new Records();
     for (const item of list("diagnostics")) records.pushDiagnostic(readDiagnostic(item));
+    const paths = readPaths(list("paths"));
     for (const [name, kind] of LISTS) {
-      for (const item of list(name)) records.pushJson(kind, item);
+      for (const [index, item] of list(name).entries()) {
+        records.pushJson(kind, item, paths.get(`${kind}/${index}`));
+      }
     }
     const snapshot = new Snapshot(records, clock as HealthClockSample);
     // Keep all received diagnostics, also those about parts the snapshot omits.
@@ -100,6 +114,18 @@ export class Snapshot {
       records, parts: { components: value.components !== undefined, health },
     });
   }
+}
+
+/** Decode the paths of a snapshot, keeping the first path of each record and ignoring invalid entries. */
+function readPaths(items: unknown[]): Map<string, string> {
+  const paths = new Map<string, string>();
+  for (const item of items) {
+    if (RecordPath.check(item).isErr()) continue;
+    const { kind, index, path } = item as RecordPath;
+    const key = `${kind}/${index}`;
+    if (!paths.has(key)) paths.set(key, path);
+  }
+  return paths;
 }
 
 /** Decode a diagnostic, treating unknown kinds as `DirectoryConfig` and unknown severities as `Error`. */

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "system_runtime.filesystem.RecordPath",
+  "type": "object",
+  "description": "Path of the file from which a reader read a record of a snapshot.",
+  "properties": {
+    "kind": {
+      "$ref": "#/$defs/system_runtime.common.DiagnosticKind"
+    },
+    "index": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "path": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "index",
+    "path"
+  ],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "system_runtime.common.DiagnosticKind": {
+      "enum": [
+        "ComponentDeclaration",
+        "HealthNode",
+        "HealthStatus",
+        "MetricDefinition",
+        "MetricSample",
+        "DirectoryConfig"
+      ],
+      "description": "Kind of the records or directory configurations that a diagnostic concerns."
+    }
+  }
+}

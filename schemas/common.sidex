@@ -24,7 +24,7 @@ variant Severity {
 
 /// Kind of the records or directory configurations that a diagnostic concerns.
 #[json(tagged = externally)]
-#[rust(derive(Copy, Eq))]
+#[rust(derive(Copy, Eq, Hash))]
 variant DiagnosticKind {
     /// Component declarations.
     ComponentDeclaration,

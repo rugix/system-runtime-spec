@@ -249,8 +249,10 @@ fn snapshots() {
             "metrics",
             "metricSamples",
         ] {
-            assert_eq!(json.get(field), original.get(field), "{}", name(&case));
+            let expected = case.get(field).or_else(|| original.get(field));
+            assert_eq!(json.get(field), expected, "{}", name(&case));
         }
+        assert_eq!(json.get("paths"), case.get("paths"), "{}", name(&case));
         assert_eq!(
             brief(&json).get("diagnostics"),
             case.get("diagnostics"),
@@ -337,6 +339,19 @@ fn discovery() {
         assert_eq!(json.get(field), expected.get(field), "{field}");
     }
     let real = std::fs::canonicalize(&root).unwrap();
+    let paths: Vec<JsonValue> = list(&json, "paths")
+        .into_iter()
+        .map(|item| {
+            let JsonValue::Map(mut item) = item else {
+                unreachable!("paths are objects")
+            };
+            let path = PathBuf::from(item.get("path").unwrap().as_str().unwrap());
+            let relative = path.strip_prefix(&real).unwrap().display().to_string();
+            item.insert("path".into(), relative.into());
+            JsonValue::Map(item)
+        })
+        .collect();
+    assert_eq!(paths, list(expected, "paths"));
     let mut found: Vec<(String, String, String)> = records
         .diagnostics()
         .iter()

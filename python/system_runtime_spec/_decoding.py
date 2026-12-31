@@ -66,6 +66,8 @@ class Record[M: pydantic.BaseModel]:
     newer: bool = False
     unsupported: bool = False
     unsupported_parents: frozenset[str] = field(default_factory=frozenset)
+    path: str | None = None
+    """Path of the file from which the record was read, if known."""
 
 
 def to_json(model: pydantic.BaseModel) -> Json:

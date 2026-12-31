@@ -118,11 +118,19 @@
             },
             "id": {
               "type": "string"
+            },
+            "declarations": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
             }
           },
           "required": [
             "problem",
-            "id"
+            "id",
+            "declarations"
           ]
         },
         {
@@ -139,12 +147,20 @@
               "items": {
                 "type": "string"
               }
+            },
+            "declarations": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
             }
           },
           "required": [
             "problem",
             "id",
-            "components"
+            "components",
+            "declarations"
           ]
         },
         {
@@ -156,6 +172,10 @@
             "component": {
               "type": "string"
             },
+            "declaration": {
+              "type": "integer",
+              "minimum": 0
+            },
             "selector": {
               "$ref": "#/$defs/system_runtime.component.CapabilitySelectorDeclaration"
             }
@@ -163,6 +183,7 @@
           "required": [
             "problem",
             "component",
+            "declaration",
             "selector"
           ]
         },
@@ -175,11 +196,19 @@
             "component": {
               "type": "string"
             },
+            "declaration": {
+              "type": "integer",
+              "minimum": 0
+            },
             "selector": {
               "$ref": "#/$defs/system_runtime.component.CapabilitySelectorDeclaration"
             },
             "provider": {
               "type": "string"
+            },
+            "providerDeclaration": {
+              "type": "integer",
+              "minimum": 0
             },
             "capability": {
               "$ref": "#/$defs/system_runtime.component.CapabilityDeclaration"
@@ -188,8 +217,10 @@
           "required": [
             "problem",
             "component",
+            "declaration",
             "selector",
             "provider",
+            "providerDeclaration",
             "capability"
           ]
         }

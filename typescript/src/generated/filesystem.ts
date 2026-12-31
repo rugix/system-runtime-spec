@@ -67,8 +67,28 @@ export const DirectoryConfig = {
                                                         "metricSamples"?: __schema_metric.MetricSample[], /**
                                             * Diagnostics about the included records and about directory configurations.
                                             */
-                                                        "diagnostics"?: __schema_common.Diagnostic[] };
+                                                        "diagnostics"?: __schema_common.Diagnostic[], /**
+                                            * Paths of the files from which the reader read the included records.
+                                            */
+                                                        "paths"?: RecordPath[] };
 
 export const RuntimeSnapshot = {
-    ...__sidex_types.checker<RuntimeSnapshot>((): __sidex_types.Check => __sidex_types.record([["specVersion", __sidex_types.builtin("string"), false], ["clock", __sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_health.HealthClockSample), false], ["components", __sidex_types.sequence(__sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_component.ComponentDeclaration)), true], ["healthNodes", __sidex_types.sequence(__sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_health.HealthNode)), true], ["healthStatuses", __sidex_types.sequence(__sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_health.HealthStatus)), true], ["metrics", __sidex_types.sequence(__sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_metric.MetricDefinition)), true], ["metricSamples", __sidex_types.sequence(__sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_metric.MetricSample)), true], ["diagnostics", __sidex_types.sequence(__sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_common.Diagnostic)), true]], [])),
+    ...__sidex_types.checker<RuntimeSnapshot>((): __sidex_types.Check => __sidex_types.record([["specVersion", __sidex_types.builtin("string"), false], ["clock", __sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_health.HealthClockSample), false], ["components", __sidex_types.sequence(__sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_component.ComponentDeclaration)), true], ["healthNodes", __sidex_types.sequence(__sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_health.HealthNode)), true], ["healthStatuses", __sidex_types.sequence(__sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_health.HealthStatus)), true], ["metrics", __sidex_types.sequence(__sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_metric.MetricDefinition)), true], ["metricSamples", __sidex_types.sequence(__sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_metric.MetricSample)), true], ["diagnostics", __sidex_types.sequence(__sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_common.Diagnostic)), true], ["paths", __sidex_types.sequence(__sidex_types.lazy((): __sidex_types.Checker<unknown> => RecordPath)), true]], [])),
+};
+/**
+ * Path of the file from which a reader read a record of a snapshot.
+ */
+ export type RecordPath = { /**
+                                            * Kind of the record.
+                                            */
+                                                        "kind": __schema_common.DiagnosticKind, /**
+                                            * Position of the record in the snapshot's list of records of its kind.
+                                            */
+                                                        "index": __sidex_types.builtins.Idx, /**
+                                            * Path of the file.
+                                            */
+                                                        "path": __sidex_types.builtins.String };
+
+export const RecordPath = {
+    ...__sidex_types.checker<RecordPath>((): __sidex_types.Check => __sidex_types.record([["kind", __sidex_types.lazy((): __sidex_types.Checker<unknown> => __schema_common.DiagnosticKind), false], ["index", __sidex_types.builtin("idx"), false], ["path", __sidex_types.builtin("string"), false]], [])),
 };

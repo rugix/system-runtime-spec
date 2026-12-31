@@ -134,7 +134,8 @@ def test_snapshots(case: dict[str, Any]) -> None:
     value = snapshot.to_json()
     assert Snapshot.from_json(value) == snapshot
     for name in LISTS:
-        assert value.get(name) == original.get(name)
+        assert value.get(name) == case.get(name, original.get(name))
+    assert value.get("paths") == case.get("paths")
     assert brief_diagnostics(list(snapshot.records.diagnostics)) == case["diagnostics"]
 
 
@@ -166,6 +167,11 @@ def test_discovery(tmp_path: Path) -> None:
     for name in LISTS:
         assert value[name] == expected[name]
     real = os.path.realpath(root)
+    paths = [
+        {**item, "path": os.path.relpath(item["path"], real)}
+        for item in value.get("paths", [])
+    ]
+    assert paths == expected["paths"]
     found = sorted(
         (
             {

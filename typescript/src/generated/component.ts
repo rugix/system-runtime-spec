@@ -121,10 +121,13 @@ export const CompatibilityProblem = {
  export type ComponentIdProblem = { /**
                                             * ID of the components.
                                             */
-                                                        "id": __sidex_types.builtins.String };
+                                                        "id": __sidex_types.builtins.String, /**
+                                            * Positions of the declarations with the ID, in ascending order.
+                                            */
+                                                        "declarations": __sidex_types.builtins.Idx[] };
 
 export const ComponentIdProblem = {
-    ...__sidex_types.checker<ComponentIdProblem>((): __sidex_types.Check => __sidex_types.record([["id", __sidex_types.builtin("string"), false]], [])),
+    ...__sidex_types.checker<ComponentIdProblem>((): __sidex_types.Check => __sidex_types.record([["id", __sidex_types.builtin("string"), false], ["declarations", __sidex_types.sequence(__sidex_types.builtin("idx")), false]], [])),
 };
 /**
  * A resource that more than one component claims.
@@ -135,10 +138,13 @@ export const ComponentIdProblem = {
                                                         "id": __sidex_types.builtins.String, /**
                                             * IDs of the claiming components, in declaration order.
                                             */
-                                                        "components": __sidex_types.builtins.String[] };
+                                                        "components": __sidex_types.builtins.String[], /**
+                                            * Positions of the claiming declarations, in the order of `components`.
+                                            */
+                                                        "declarations": __sidex_types.builtins.Idx[] };
 
 export const ClaimProblem = {
-    ...__sidex_types.checker<ClaimProblem>((): __sidex_types.Check => __sidex_types.record([["id", __sidex_types.builtin("string"), false], ["components", __sidex_types.sequence(__sidex_types.builtin("string")), false]], [])),
+    ...__sidex_types.checker<ClaimProblem>((): __sidex_types.Check => __sidex_types.record([["id", __sidex_types.builtin("string"), false], ["components", __sidex_types.sequence(__sidex_types.builtin("string")), false], ["declarations", __sidex_types.sequence(__sidex_types.builtin("idx")), false]], [])),
 };
 /**
  * A requirement that matches no capability.
@@ -147,12 +153,15 @@ export const ClaimProblem = {
                                             * ID of the requiring component.
                                             */
                                                         "component": __sidex_types.builtins.String, /**
+                                            * Position of the requiring declaration.
+                                            */
+                                                        "declaration": __sidex_types.builtins.Idx, /**
                                             * The requirement as declared.
                                             */
                                                         "selector": CapabilitySelectorDeclaration };
 
 export const SelectorProblem = {
-    ...__sidex_types.checker<SelectorProblem>((): __sidex_types.Check => __sidex_types.record([["component", __sidex_types.builtin("string"), false], ["selector", __sidex_types.lazy((): __sidex_types.Checker<unknown> => CapabilitySelectorDeclaration), false]], [])),
+    ...__sidex_types.checker<SelectorProblem>((): __sidex_types.Check => __sidex_types.record([["component", __sidex_types.builtin("string"), false], ["declaration", __sidex_types.builtin("idx"), false], ["selector", __sidex_types.lazy((): __sidex_types.Checker<unknown> => CapabilitySelectorDeclaration), false]], [])),
 };
 /**
  * A conflict that matches a capability.
@@ -161,16 +170,22 @@ export const SelectorProblem = {
                                             * ID of the component declaring the conflict.
                                             */
                                                         "component": __sidex_types.builtins.String, /**
+                                            * Position of the declaration with the conflict.
+                                            */
+                                                        "declaration": __sidex_types.builtins.Idx, /**
                                             * The conflict as declared.
                                             */
                                                         "selector": CapabilitySelectorDeclaration, /**
                                             * ID of the component providing the capability.
                                             */
                                                         "provider": __sidex_types.builtins.String, /**
+                                            * Position of the declaration providing the capability.
+                                            */
+                                                        "providerDeclaration": __sidex_types.builtins.Idx, /**
                                             * The matching capability as declared.
                                             */
                                                         "capability": CapabilityDeclaration };
 
 export const ConflictProblem = {
-    ...__sidex_types.checker<ConflictProblem>((): __sidex_types.Check => __sidex_types.record([["component", __sidex_types.builtin("string"), false], ["selector", __sidex_types.lazy((): __sidex_types.Checker<unknown> => CapabilitySelectorDeclaration), false], ["provider", __sidex_types.builtin("string"), false], ["capability", __sidex_types.lazy((): __sidex_types.Checker<unknown> => CapabilityDeclaration), false]], [])),
+    ...__sidex_types.checker<ConflictProblem>((): __sidex_types.Check => __sidex_types.record([["component", __sidex_types.builtin("string"), false], ["declaration", __sidex_types.builtin("idx"), false], ["selector", __sidex_types.lazy((): __sidex_types.Checker<unknown> => CapabilitySelectorDeclaration), false], ["provider", __sidex_types.builtin("string"), false], ["providerDeclaration", __sidex_types.builtin("idx"), false], ["capability", __sidex_types.lazy((): __sidex_types.Checker<unknown> => CapabilityDeclaration), false]], [])),
 };

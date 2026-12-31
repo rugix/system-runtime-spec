@@ -7,12 +7,17 @@
     "component": {
       "type": "string"
     },
+    "declaration": {
+      "type": "integer",
+      "minimum": 0
+    },
     "selector": {
       "$ref": "#/$defs/system_runtime.component.CapabilitySelectorDeclaration"
     }
   },
   "required": [
     "component",
+    "declaration",
     "selector"
   ],
   "unevaluatedProperties": false,

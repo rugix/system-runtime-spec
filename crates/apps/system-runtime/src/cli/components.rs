@@ -9,7 +9,7 @@ use system_runtime_spec::Records;
 use system_runtime_spec::types::common::{DiagnosticKind, Severity};
 use system_runtime_spec::types::component::{
     CapabilityDeclaration, CapabilitySelectorDeclaration, CompatibilityProblem,
-    CompatibilityReport, ComponentDeclaration,
+    ComponentDeclaration,
 };
 
 use super::output::{print, print_diagnostics, print_json, table};
@@ -40,16 +40,14 @@ pub fn run(command: Command, options: &Options) -> Result<Outcome, Report<CliErr
     match command {
         Command::List => list(&records, options),
         Command::Check(args) => {
-            let report = match &args.update {
+            let composition = match &args.update {
                 Some(update) => {
                     let owners: Vec<&str> = args.owners.iter().map(String::as_str).collect();
-                    records
-                        .with_update(&owners, &discover(update)?)
-                        .check_compatibility()
+                    records.with_update(&owners, &discover(update)?)
                 }
-                None => records.check_compatibility(),
+                None => records,
             };
-            check(&report, options)
+            check(&composition, options)
         }
     }
 }
@@ -74,9 +72,10 @@ fn list(records: &Records, options: &Options) -> Result<Outcome, Report<CliError
     Ok(Outcome::Positive)
 }
 
-fn check(report: &CompatibilityReport, options: &Options) -> Result<Outcome, Report<CliError>> {
+fn check(composition: &Records, options: &Options) -> Result<Outcome, Report<CliError>> {
+    let report = composition.check_compatibility();
     if options.json {
-        print_json(report)?;
+        print_json(&report)?;
     } else {
         print_diagnostics(&report.diagnostics);
         let mut text = String::from(if report.consistent {
@@ -86,6 +85,9 @@ fn check(report: &CompatibilityReport, options: &Options) -> Result<Outcome, Rep
         });
         for problem in &report.problems {
             text.push_str(&format!("- {}\n", describe(problem)));
+            for path in paths(composition, problem) {
+                text.push_str(&format!("  declared in {path}\n"));
+            }
         }
         if report
             .diagnostics
@@ -151,6 +153,27 @@ fn describe(problem: &CompatibilityProblem) -> String {
             capability(&problem.capability)
         ),
     }
+}
+
+/// Paths of the declarations that a problem refers to, without duplicates.
+fn paths<'r>(composition: &'r Records, problem: &CompatibilityProblem) -> Vec<&'r str> {
+    let positions = match problem {
+        CompatibilityProblem::DuplicateComponent(problem) => problem.declarations.clone(),
+        CompatibilityProblem::DuplicateClaim(problem) => problem.declarations.clone(),
+        CompatibilityProblem::UnsatisfiedRequirement(problem) => vec![problem.declaration],
+        CompatibilityProblem::Conflict(problem) => {
+            vec![problem.declaration, problem.provider_declaration]
+        }
+    };
+    let mut paths = Vec::new();
+    for position in positions {
+        if let Some(path) = composition.path::<ComponentDeclaration>(position)
+            && !paths.contains(&path)
+        {
+            paths.push(path);
+        }
+    }
+    paths
 }
 
 fn capability(capability: &CapabilityDeclaration) -> String {

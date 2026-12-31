@@ -15,8 +15,9 @@ from ._decoding import (
     to_json,
 )
 from ._records import Records
-from .models.common import Diagnostic
+from .models.common import Diagnostic, DiagnosticKind
 from .models.component import ComponentDeclaration
+from .models.filesystem import RecordPath
 from .models.health import HealthClockSample, HealthNode, HealthStatus
 from .models.metric import MetricDefinition, MetricSample
 
@@ -49,6 +50,7 @@ class Snapshot:
 
     A snapshot contains the original records, so that the receiving system evaluates
     them as the sending system read them, including fields of newer minor versions.
+    It also contains the paths of the records' files, if known, as informative data.
     """
 
     def __init__(
@@ -88,11 +90,20 @@ class Snapshot:
             "specVersion": SPEC_VERSION,
             "clock": to_json(self._clock),
         }
+        paths: list[Json] = []
         for name, model in _LISTS:
             if self._parts.components if name == "components" else self._parts.health:
-                snapshot[name] = self._records._original(KINDS[model])
+                kind = KINDS[model]
+                snapshot[name] = self._records._original(kind)
+                for index in range(len(snapshot[name])):
+                    path = self._records.path(model, index)
+                    if path is not None:
+                        record_path = RecordPath(kind=kind, index=index, path=path)
+                        paths.append(to_json(record_path))
         if self._records.diagnostics:
             snapshot["diagnostics"] = [to_json(d) for d in self._records.diagnostics]
+        if paths:
+            snapshot["paths"] = paths
         return snapshot
 
     @classmethod
@@ -101,14 +112,15 @@ class Snapshot:
 
         Raise SnapshotError for snapshots of an unsupported version or with an invalid
         structure. Invalid records are skipped with an error diagnostic, as when they
-        are read from files.
+        are read from files. Invalid paths and paths that refer to no record are
+        ignored.
         """
         version = parse_spec_version(value.get("specVersion"))
         if version is None or version[0] != SUPPORTED_MAJOR:
             raise SnapshotError(
                 f"unsupported snapshot version {value.get('specVersion')!r}"
             )
-        for name in (*(name for name, _ in _LISTS), "diagnostics"):
+        for name in (*(name for name, _ in _LISTS), "diagnostics", "paths"):
             if name in value and not isinstance(value[name], list):
                 raise SnapshotError(f"{name} is not a list")
         try:
@@ -122,9 +134,11 @@ class Snapshot:
         records = Records()
         for item in value.get("diagnostics", []):
             records.push_diagnostic(_read_diagnostic(item))
+        paths = _read_paths(value.get("paths", []))
         for name, model in _LISTS:
-            for record in value.get(name, []):
-                records.push_json(model, record)
+            for index, record in enumerate(value.get(name, [])):
+                path = paths.get((KINDS[model], index))
+                records.push_json(model, record, path=path)
         # Keep all received diagnostics, also those about parts the snapshot omits.
         snapshot = cls(records, sample)
         snapshot._parts = Parts("components" in value, health)
@@ -141,6 +155,19 @@ class Snapshot:
 
     def __repr__(self) -> str:
         return f"Snapshot({self._records!r}, {self._parts!r})"
+
+
+def _read_paths(items: list[Json]) -> dict[tuple[DiagnosticKind, int], str]:
+    """Decode the paths of a snapshot, keeping the first path of each record and
+    ignoring invalid entries."""
+    paths: dict[tuple[DiagnosticKind, int], str] = {}
+    for item in items:
+        try:
+            entry = RecordPath.model_validate(item)
+        except pydantic.ValidationError:
+            continue
+        paths.setdefault((entry.kind, entry.index), entry.path)
+    return paths
 
 
 def _read_diagnostic(item: Json) -> Diagnostic:

@@ -48,7 +48,7 @@ pub struct Records {
 ///
 /// Implemented by [`ComponentDeclaration`], [`HealthNode`], [`HealthStatus`],
 /// [`MetricDefinition`], and [`MetricSample`].
-pub trait RecordModel: sealed::Storage {
+pub trait RecordModel: sealed::Storage + 'static {
     /// Kind of the record, which diagnostics about it carry.
     const KIND: DiagnosticKind;
 }
@@ -109,11 +109,22 @@ impl Records {
 
     /// Add a record given as a JSON value, such as a record received from another system.
     pub fn push_json<T: RecordModel>(&mut self, record: JsonValue) {
+        self.push_json_with_path::<T>(record, None);
+    }
+
+    /// Add a record given as a JSON value with the path of the file it was read from.
+    ///
+    /// The path is informative. Snapshots include it, and the diagnostic about an invalid
+    /// record carries it.
+    pub fn push_json_with_path<T: RecordModel>(&mut self, record: JsonValue, path: Option<String>) {
         match decode::<T>(T::KIND, record) {
-            Ok(record) => T::entries_mut(self).push(record),
+            Ok(mut record) => {
+                record.path = path;
+                T::entries_mut(self).push(record);
+            }
             Err(message) => {
                 self.diagnostics
-                    .push(Diagnostic::new(Severity::Error, T::KIND, message));
+                    .push(Diagnostic::new(Severity::Error, T::KIND, message).with_path(path));
             }
         }
     }
@@ -153,6 +164,26 @@ impl Records {
     /// Metric samples, in the order in which they were added.
     pub fn metric_samples(&self) -> impl ExactSizeIterator<Item = &MetricSample> {
         values(&self.metric_samples)
+    }
+
+    /// Path of the file from which the record of kind `T` at `index` was read, if known.
+    ///
+    /// The index is the position of the record in the list of its kind, such as a position in
+    /// a compatibility report for component declarations.
+    ///
+    /// ```
+    /// use sidex::types::JsonValue;
+    /// use system_runtime_spec::Records;
+    /// use system_runtime_spec::types::component::ComponentDeclaration;
+    ///
+    /// let mut records = Records::new();
+    /// let path = "/usr/lib/system-runtime/components/os.json";
+    /// let record = JsonValue::from_iter([("id", "os")]);
+    /// records.push_json_with_path::<ComponentDeclaration>(record, Some(path.into()));
+    /// assert_eq!(records.path::<ComponentDeclaration>(0), Some(path));
+    /// ```
+    pub fn path<T: RecordModel>(&self, index: usize) -> Option<&str> {
+        T::entries(self).get(index)?.path.as_deref()
     }
 
     /// Diagnostics about the records and about directory configurations.
@@ -239,6 +270,8 @@ pub struct Record<T> {
     pub(crate) newer: bool,
     pub(crate) unsupported: bool,
     pub(crate) unsupported_parents: BTreeSet<String>,
+    /// Path of the file from which the record was read, if known.
+    pub(crate) path: Option<String>,
 }
 
 pub(crate) fn parse_spec_version(text: &str) -> Option<(u64, u64)> {
@@ -371,6 +404,7 @@ pub(crate) fn decode<T: sidex::Decode>(
         newer,
         unsupported,
         unsupported_parents,
+        path: None,
     })
 }
 

@@ -144,6 +144,11 @@ let candidate = records.with_update(&["rugix.system"], &update);
 println!("consistent: {}", candidate.check_compatibility().consistent);
 ```
 
+Problems refer to declarations by their position in `components()`. `Records::path` returns the
+path of the file that a declaration was read from, if known, for example, to show where the
+declarations of a problem come from. Discovery records the paths, snapshots carry them, and
+`push_json_with_path` adds a record with its path.
+
 ## Send Records as a Snapshot
 
 A `Snapshot` contains the original records, so the receiving system evaluates them as the sending

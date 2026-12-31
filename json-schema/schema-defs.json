@@ -104,11 +104,19 @@
         "items": {
           "type": "string"
         }
+      },
+      "declarations": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "required": [
       "id",
-      "components"
+      "components",
+      "declarations"
     ],
     "unevaluatedProperties": false
   },
@@ -123,11 +131,19 @@
           },
           "id": {
             "type": "string"
+          },
+          "declarations": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         },
         "required": [
           "problem",
-          "id"
+          "id",
+          "declarations"
         ]
       },
       {
@@ -144,12 +160,20 @@
             "items": {
               "type": "string"
             }
+          },
+          "declarations": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         },
         "required": [
           "problem",
           "id",
-          "components"
+          "components",
+          "declarations"
         ]
       },
       {
@@ -161,6 +185,10 @@
           "component": {
             "type": "string"
           },
+          "declaration": {
+            "type": "integer",
+            "minimum": 0
+          },
           "selector": {
             "$ref": "#/components/schemas/system_runtime.component.CapabilitySelectorDeclaration"
           }
@@ -168,6 +196,7 @@
         "required": [
           "problem",
           "component",
+          "declaration",
           "selector"
         ]
       },
@@ -180,11 +209,19 @@
           "component": {
             "type": "string"
           },
+          "declaration": {
+            "type": "integer",
+            "minimum": 0
+          },
           "selector": {
             "$ref": "#/components/schemas/system_runtime.component.CapabilitySelectorDeclaration"
           },
           "provider": {
             "type": "string"
+          },
+          "providerDeclaration": {
+            "type": "integer",
+            "minimum": 0
           },
           "capability": {
             "$ref": "#/components/schemas/system_runtime.component.CapabilityDeclaration"
@@ -193,8 +230,10 @@
         "required": [
           "problem",
           "component",
+          "declaration",
           "selector",
           "provider",
+          "providerDeclaration",
           "capability"
         ]
       }
@@ -286,10 +325,18 @@
     "properties": {
       "id": {
         "type": "string"
+      },
+      "declarations": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "required": [
-      "id"
+      "id",
+      "declarations"
     ],
     "unevaluatedProperties": false
   },
@@ -300,11 +347,19 @@
       "component": {
         "type": "string"
       },
+      "declaration": {
+        "type": "integer",
+        "minimum": 0
+      },
       "selector": {
         "$ref": "#/components/schemas/system_runtime.component.CapabilitySelectorDeclaration"
       },
       "provider": {
         "type": "string"
+      },
+      "providerDeclaration": {
+        "type": "integer",
+        "minimum": 0
       },
       "capability": {
         "$ref": "#/components/schemas/system_runtime.component.CapabilityDeclaration"
@@ -312,8 +367,10 @@
     },
     "required": [
       "component",
+      "declaration",
       "selector",
       "provider",
+      "providerDeclaration",
       "capability"
     ],
     "unevaluatedProperties": false
@@ -325,12 +382,17 @@
       "component": {
         "type": "string"
       },
+      "declaration": {
+        "type": "integer",
+        "minimum": 0
+      },
       "selector": {
         "$ref": "#/components/schemas/system_runtime.component.CapabilitySelectorDeclaration"
       }
     },
     "required": [
       "component",
+      "declaration",
       "selector"
     ],
     "unevaluatedProperties": false
@@ -374,6 +436,28 @@
       }
     },
     "required": [],
+    "unevaluatedProperties": false
+  },
+  "system_runtime.filesystem.RecordPath": {
+    "type": "object",
+    "description": "Path of the file from which a reader read a record of a snapshot.",
+    "properties": {
+      "kind": {
+        "$ref": "#/components/schemas/system_runtime.common.DiagnosticKind"
+      },
+      "index": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "path": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "index",
+      "path"
+    ],
     "unevaluatedProperties": false
   },
   "system_runtime.filesystem.RuntimeSnapshot": {
@@ -420,6 +504,12 @@
         "type": "array",
         "items": {
           "$ref": "#/components/schemas/system_runtime.common.Diagnostic"
+        }
+      },
+      "paths": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/system_runtime.filesystem.RecordPath"
         }
       }
     },

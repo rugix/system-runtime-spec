@@ -484,6 +484,7 @@
           {
             "problem": "UnsatisfiedRequirement",
             "component": "app",
+            "declaration": 1,
             "selector": {
               "id": "runtime",
               "version": "*"
@@ -511,10 +512,12 @@
           {
             "problem": "Conflict",
             "component": "a",
+            "declaration": 0,
             "selector": {
               "id": "a"
             },
             "provider": "a",
+            "providerDeclaration": 0,
             "capability": {
               "id": "a"
             }
@@ -569,7 +572,11 @@
         "problems": [
           {
             "problem": "DuplicateComponent",
-            "id": "a"
+            "id": "a",
+            "declarations": [
+              0,
+              1
+            ]
           },
           {
             "problem": "DuplicateClaim",
@@ -577,6 +584,10 @@
             "components": [
               "a",
               "a"
+            ],
+            "declarations": [
+              0,
+              1
             ]
           }
         ],
@@ -617,10 +628,12 @@
           {
             "problem": "Conflict",
             "component": "c",
+            "declaration": 2,
             "selector": {
               "id": "feature"
             },
             "provider": "a",
+            "providerDeclaration": 0,
             "capability": {
               "id": "feature"
             }
@@ -628,10 +641,12 @@
           {
             "problem": "Conflict",
             "component": "c",
+            "declaration": 2,
             "selector": {
               "id": "feature"
             },
             "provider": "b",
+            "providerDeclaration": 1,
             "capability": {
               "id": "feature"
             }
@@ -758,15 +773,27 @@
         "problems": [
           {
             "problem": "DuplicateComponent",
-            "id": "B"
+            "id": "B",
+            "declarations": [
+              1,
+              4
+            ]
           },
           {
             "problem": "DuplicateComponent",
-            "id": "a"
+            "id": "a",
+            "declarations": [
+              2,
+              5
+            ]
           },
           {
             "problem": "DuplicateComponent",
-            "id": "b"
+            "id": "b",
+            "declarations": [
+              0,
+              3
+            ]
           },
           {
             "problem": "DuplicateClaim",
@@ -774,6 +801,10 @@
             "components": [
               "a",
               "x"
+            ],
+            "declarations": [
+              5,
+              6
             ]
           },
           {
@@ -782,6 +813,10 @@
             "components": [
               "a",
               "x"
+            ],
+            "declarations": [
+              5,
+              6
             ]
           }
         ],
@@ -965,6 +1000,7 @@
           {
             "problem": "UnsatisfiedRequirement",
             "component": "app",
+            "declaration": 0,
             "selector": {
               "id": "rt",
               "version": " >=2 "
@@ -973,10 +1009,12 @@
           {
             "problem": "Conflict",
             "component": "app",
+            "declaration": 0,
             "selector": {
               "id": "app"
             },
             "provider": "app",
+            "providerDeclaration": 0,
             "capability": {
               "id": "app",
               "version": "1"
@@ -984,6 +1022,52 @@
           }
         ],
         "diagnostics": []
+      }
+    },
+    {
+      "name": "positions skip invalid declarations",
+      "components": [
+        {
+          "id": "not an ID"
+        },
+        {
+          "id": "app",
+          "requires": [
+            {
+              "id": "runtime"
+            }
+          ]
+        },
+        {
+          "id": "app"
+        }
+      ],
+      "report": {
+        "consistent": false,
+        "problems": [
+          {
+            "problem": "DuplicateComponent",
+            "id": "app",
+            "declarations": [
+              0,
+              1
+            ]
+          },
+          {
+            "problem": "UnsatisfiedRequirement",
+            "component": "app",
+            "declaration": 0,
+            "selector": {
+              "id": "runtime"
+            }
+          }
+        ],
+        "diagnostics": [
+          {
+            "severity": "Error",
+            "kind": "ComponentDeclaration"
+          }
+        ]
       }
     }
   ],
@@ -1203,6 +1287,7 @@
           {
             "problem": "UnsatisfiedRequirement",
             "component": "app",
+            "declaration": 0,
             "selector": {
               "id": "runtime",
               "version": ">=2"
@@ -11685,6 +11770,155 @@
       },
       "valid": true,
       "diagnostics": []
+    },
+    {
+      "name": "snapshot with paths",
+      "snapshot": {
+        "specVersion": "1.0",
+        "clock": {
+          "context": {
+            "bootId": "boot",
+            "nowMs": 1000
+          },
+          "timestamp": "2026-10-14T12:00:00Z"
+        },
+        "components": [
+          {
+            "id": "os"
+          },
+          {
+            "id": "app"
+          }
+        ],
+        "paths": [
+          {
+            "kind": "ComponentDeclaration",
+            "index": 1
+          },
+          {
+            "kind": "ComponentDeclaration",
+            "index": 1,
+            "path": "/run/app.json"
+          },
+          {
+            "kind": "ComponentDeclaration",
+            "index": 0,
+            "path": "/usr/os.json"
+          },
+          {
+            "kind": "ComponentDeclaration",
+            "index": 0,
+            "path": "/etc/os.json"
+          },
+          {
+            "kind": "ComponentDeclaration",
+            "index": 2,
+            "path": "/missing.json"
+          },
+          {
+            "kind": "ComponentDeclaration",
+            "index": -1,
+            "path": "/negative.json"
+          },
+          {
+            "kind": "HealthNode",
+            "index": 0,
+            "path": "/node.json"
+          },
+          {
+            "kind": "DirectoryConfig",
+            "index": 0,
+            "path": "/config.json"
+          },
+          {
+            "kind": "Schedule",
+            "index": 0,
+            "path": "/unknown.json"
+          },
+          "/string.json"
+        ]
+      },
+      "valid": true,
+      "paths": [
+        {
+          "kind": "ComponentDeclaration",
+          "index": 0,
+          "path": "/usr/os.json"
+        },
+        {
+          "kind": "ComponentDeclaration",
+          "index": 1,
+          "path": "/run/app.json"
+        }
+      ],
+      "diagnostics": []
+    },
+    {
+      "name": "paths of invalid records are dropped",
+      "snapshot": {
+        "specVersion": "1.0",
+        "clock": {
+          "context": {
+            "bootId": "boot",
+            "nowMs": 1000
+          },
+          "timestamp": "2026-10-14T12:00:00Z"
+        },
+        "components": [
+          {
+            "id": "not an ID"
+          },
+          {
+            "id": "os"
+          }
+        ],
+        "paths": [
+          {
+            "kind": "ComponentDeclaration",
+            "index": 0,
+            "path": "/invalid.json"
+          },
+          {
+            "kind": "ComponentDeclaration",
+            "index": 1,
+            "path": "/os.json"
+          }
+        ]
+      },
+      "valid": true,
+      "components": [
+        {
+          "id": "os"
+        }
+      ],
+      "paths": [
+        {
+          "kind": "ComponentDeclaration",
+          "index": 0,
+          "path": "/os.json"
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "Error",
+          "kind": "ComponentDeclaration"
+        }
+      ]
+    },
+    {
+      "name": "paths that are not a list",
+      "snapshot": {
+        "specVersion": "1.0",
+        "clock": {
+          "context": {
+            "bootId": "boot",
+            "nowMs": 1000
+          },
+          "timestamp": "2026-10-14T12:00:00Z"
+        },
+        "paths": {}
+      },
+      "valid": false
     },
     {
       "name": "unsupported major version",

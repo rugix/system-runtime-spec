@@ -121,6 +121,73 @@
         "maxAgeMs": 10
       }
     ],
+    "paths": [
+      {
+        "kind": "ComponentDeclaration",
+        "index": 0,
+        "path": "usr/lib/system-runtime/components/runtime.json"
+      },
+      {
+        "kind": "ComponentDeclaration",
+        "index": 1,
+        "path": "usr/lib/system-runtime/components/sub/nested.json"
+      },
+      {
+        "kind": "ComponentDeclaration",
+        "index": 2,
+        "path": "etc/system-runtime/components/board.json"
+      },
+      {
+        "kind": "ComponentDeclaration",
+        "index": 3,
+        "path": "etc/system-runtime/components/os.json"
+      },
+      {
+        "kind": "ComponentDeclaration",
+        "index": 4,
+        "path": "run/system-runtime/components/runtime.json"
+      },
+      {
+        "kind": "ComponentDeclaration",
+        "index": 5,
+        "path": "apps/demo/v2/components/app.json"
+      },
+      {
+        "kind": "HealthNode",
+        "index": 0,
+        "path": "usr/lib/system-runtime/health/nodes/apps.json"
+      },
+      {
+        "kind": "HealthNode",
+        "index": 1,
+        "path": "etc/system-runtime/health/nodes/newer.json"
+      },
+      {
+        "kind": "HealthNode",
+        "index": 2,
+        "path": "apps/demo/v2/health/nodes/app.json"
+      },
+      {
+        "kind": "HealthStatus",
+        "index": 0,
+        "path": "run/system-runtime/health/status/app.json"
+      },
+      {
+        "kind": "MetricDefinition",
+        "index": 0,
+        "path": "usr/lib/system-runtime/metrics/definitions/storage.json"
+      },
+      {
+        "kind": "MetricDefinition",
+        "index": 1,
+        "path": "opt/shared/limit.json"
+      },
+      {
+        "kind": "MetricSample",
+        "index": 0,
+        "path": "run/system-runtime/metrics/samples/storage.json"
+      }
+    ],
     "diagnostics": [
       {
         "severity": "Error",

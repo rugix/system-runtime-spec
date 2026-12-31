@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import os
 import stat
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -107,7 +107,7 @@ class _Reader:
         for file in self.read(kind, _STANDARD[kind] + added):
             record = self.decode(model, file)
             if record is not None:
-                accepted.append((file.level, record))
+                accepted.append((file.level, replace(record, path=str(file.path))))
         if model in _OVERRIDABLE:
             highest: dict[tuple[str, str | None], int] = {}
             for level, record in accepted:
