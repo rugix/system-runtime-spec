@@ -495,7 +495,7 @@ fn validate(kind: DiagnosticKind, record: &JsonValue) -> Result<(), String> {
                 check_capability(selector, false)?;
             }
             if let Some(version) = get(record, "version").and_then(JsonValue::as_str) {
-                Version::parse(version).map_err(|error| error.to_string())?;
+                Version::parse(version).map_err(|error| format!("invalid version: {error}"))?;
             }
         }
         DiagnosticKind::HealthNode => {
@@ -551,17 +551,18 @@ fn validate(kind: DiagnosticKind, record: &JsonValue) -> Result<(), String> {
 
 fn check_capability(value: &JsonValue, provided: bool) -> Result<(), String> {
     check_id(get(value, "id"), "capability ID")?;
+    let id = get(value, "id").expect("decoded");
     if get(value, "version").is_some() && get(value, "value").is_some() {
-        return Err(format!(
-            "capability {} has both version and value",
-            get(value, "id").expect("decoded")
-        ));
+        return Err(format!("capability {id} has both version and value"));
     }
     if let Some(text) = get(value, "version").and_then(JsonValue::as_str) {
         if provided {
-            Version::parse(text).map_err(|error| error.to_string())?;
+            Version::parse(text)
+                .map_err(|error| format!("invalid version of capability {id}: {error}"))?;
         } else {
-            VersionReq::parse(text).map_err(|error| error.to_string())?;
+            VersionReq::parse(text).map_err(|error| {
+                format!("invalid version requirement for capability {id}: {error}")
+            })?;
         }
     }
     Ok(())
